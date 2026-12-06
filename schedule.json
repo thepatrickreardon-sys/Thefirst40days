@@ -143,7 +143,17 @@
    "cat": "cook",
    "label": "Cook a meal here",
    "who": "Lauren"
+  },
+  {
+   "id": "6y80j2so5iy",
+   "kind": "help",
+   "date": "2026-12-25",
+   "start": "10:00",
+   "dur": 120,
+   "cat": "cook",
+   "label": "Cook a meal here",
+   "who": "Abuela"
   }
  ],
- "updated": "2026-12-04T16:06:13Z"
+ "updated": "2026-12-06T03:17:25Z"
 }
