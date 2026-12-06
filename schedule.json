@@ -115,16 +115,6 @@
    "who": "Tia"
   },
   {
-   "id": "1kr1zahtap4",
-   "kind": "help",
-   "date": "2026-12-09",
-   "start": "10:00",
-   "dur": 120,
-   "cat": "talulah",
-   "label": "Time with Talulah",
-   "who": "Patrick"
-  },
-  {
    "id": "wfa35lba4a7",
    "kind": "help",
    "date": "2026-12-15",
@@ -155,5 +145,5 @@
    "who": "Abuela"
   }
  ],
- "updated": "2026-12-06T03:17:25Z"
+ "updated": "2026-12-06T20:57:54Z"
 }
