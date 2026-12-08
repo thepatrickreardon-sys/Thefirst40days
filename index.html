@@ -939,7 +939,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Nov 22 · v10";
+const APP_VER="Dec 8 · v11";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1012,6 +1012,10 @@ function elenaView(){
   // everyone's signups
   h+=`<section><div class="sec-h"><h2>Everyone signed up</h2><span class="aside">${signups.length} upcoming</span></div><div class="stack">`+
    (signups.length?signups.map(i=>{const p={phone:(S.contacts[i.uid]||{}).phone};return itemRow(i,{showDate:true,actions:`<div class="ra">${p.phone?`<span class="small muted">${esc(p.phone)}</span>`:""}<button class="iconbtn" data-act="rmitem" data-id="${esc(i.id)}" data-uid="${esc(i.uid)}" title="Remove">🗑</button></div>`})}).join(""):`<div class="empty">No sign-ups yet.</div>`)+`</div></section>`;
+  // accounts with an email but no shifts booked
+  const idle=Object.entries(S.members||{}).filter(([u])=>!((S.people[u]&&S.people[u].items)||[]).length).sort((a,b)=>String(b[1].joined||"").localeCompare(String(a[1].joined||"")));
+  h+=`<section><div class="sec-h"><h2>Joined, no shifts yet</h2><span class="aside">${idle.length}</span></div><p class="small muted" style="margin:-6px 0 10px">People who signed in with their email but haven't booked anything. Guests who never gave an email can't be listed.</p><div class="stack">`+
+   (idle.length?idle.map(([u,m])=>{const ph=(S.contacts[u]||{}).phone;return`<div class="row" style="padding:10px 12px"><div class="rb"><div class="rt" style="font-size:14.5px">${esc(m.name||m.email)}</div><div class="small muted"><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>${ph?` · ${esc(ph)}`:""}${m.joined?` · joined ${esc(new Date(m.joined).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}`:""}</div></div></div>`}).join(""):`<div class="empty">Nobody yet. People show up here the next time they open the app signed in.</div>`)+`</div></section>`;
   return h}
 
 function prepSignups(k){const t=today();return allItems().filter(i=>i.kind==="prep"&&i.cat===k&&i.date>=t).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")))}
@@ -1218,6 +1222,13 @@ function subscribeAdminData(){
   subs.forEach(u=>{try{u()}catch(_){}});subs=[];
   if(!S.isAdmin)return;
   subs.push(S.db.collection("contacts").onSnapshot(q=>{S.contacts=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},e=>console.warn(e)));
+  subs.push(S.db.collection("members").onSnapshot(q=>{S.members=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},e=>console.warn(e)));
+}
+function noteMember(u,email){
+  if(!u||!email||!S.db)return;
+  const nm=((S.people[u.uid]&&S.people[u.uid].name)||u.displayName||"").slice(0,60);
+  const doc={email:email.slice(0,120),name:nm,seen:new Date().toISOString()};
+  S.db.doc("members/"+u.uid).get().then(d=>{const o=d.exists?d.data():{};doc.joined=o.joined||doc.seen;if(!nm&&o.name)doc.name=o.name;return S.db.doc("members/"+u.uid).set(doc)}).catch(e=>console.warn("member note",e));
 }
 async function onUser(u){
   S.authUser=u;S.me={id:u?u.uid:null,name:(u&&u.displayName)||""};
@@ -1226,6 +1237,7 @@ async function onUser(u){
   S.isAdmin=!!email&&(OWNER_EMAILS.includes(email)||S.admins.includes(email));
   if(!S.isAdmin&&S.tab==="elena")S.tab="home";
   S.myContact="";if(u){S.db.doc("contacts/"+u.uid).get().then(d=>{S.myContact=(d.exists&&d.data().phone)||"";render()}).catch(()=>{})}
+  if(email)noteMember(u,email);
   subscribeAdminData();render();
 }
 function boot(){

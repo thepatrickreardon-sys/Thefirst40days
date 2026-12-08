@@ -33,6 +33,15 @@ service cloud.firestore {
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 30;
     }
 
+    // Who has an account (email) — only Elena/Patrick can see the list.
+    match /members/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'seen', 'joined'])
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+    }
+
     // Extra people who can manage the app.
     match /admins/{e} { allow read: if true; allow write: if isAdmin(); }
   }
