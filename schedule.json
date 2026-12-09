@@ -115,6 +115,16 @@
    "who": "Tia"
   },
   {
+   "id": "ixjo22apjl8",
+   "kind": "help",
+   "date": "2026-12-08",
+   "start": "10:00",
+   "dur": 120,
+   "cat": "talulah",
+   "label": "Time with Talulah",
+   "who": "James"
+  },
+  {
    "id": "wfa35lba4a7",
    "kind": "help",
    "date": "2026-12-15",
@@ -145,5 +155,5 @@
    "who": "Lauren"
   }
  ],
- "updated": "2026-12-09T00:22:08Z"
+ "updated": "2026-12-09T12:02:01Z"
 }
