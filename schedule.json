@@ -125,16 +125,6 @@
    "who": "Adele"
   },
   {
-   "id": "jhwxrd84bsf",
-   "kind": "help",
-   "date": "2026-12-23",
-   "start": "12:30",
-   "dur": 120,
-   "cat": "cook",
-   "label": "Cook a meal here",
-   "who": "Lauren"
-  },
-  {
    "id": "6y80j2so5iy",
    "kind": "help",
    "date": "2026-12-25",
@@ -143,7 +133,17 @@
    "cat": "cook",
    "label": "Cook a meal here",
    "who": "Abuela"
+  },
+  {
+   "id": "tkh7ufst7w1",
+   "kind": "help",
+   "date": "2026-12-30",
+   "start": "13:00",
+   "dur": 120,
+   "cat": "cook",
+   "label": "Lasagna baby!",
+   "who": "Lauren"
   }
  ],
- "updated": "2026-12-06T20:57:54Z"
+ "updated": "2026-12-09T00:22:08Z"
 }

@@ -25,18 +25,19 @@ RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
-UID:me-jhwxrd84bsf@first40days
-DTSTAMP:20261122T180003Z
-LAST-MODIFIED:20261122T180003Z
-SEQUENCE:2008
-DTSTART;TZID=America/New_York:20261223T123000
-DTEND;TZID=America/New_York:20261223T143000
-SUMMARY:Cook a meal here — for Elena
-DESCRIPTION:Cook a meal here\nYour note: Lasagna\, as promised. Roughly 2
-  hours of cook time.\nFrom The First 40 Days
+UID:me-tkh7ufst7w1@first40days
+DTSTAMP:20261209T002208Z
+LAST-MODIFIED:20261209T002208Z
+SEQUENCE:18089
+DTSTART;TZID=America/New_York:20261230T130000
+DTEND;TZID=America/New_York:20261230T150000
+SUMMARY:Lasagna baby! — for Elena
+DESCRIPTION:Cook a meal here\nYour note: Had to push things back a week d
+ ue to holiday singing schedule (which is insane at this moment).\nFrom T
+ he First 40 Days
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Cook a meal here — for Elena
+DESCRIPTION:Lasagna baby! — for Elena
 TRIGGER:-PT1H
 END:VALARM
 END:VEVENT
