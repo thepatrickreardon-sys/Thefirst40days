@@ -679,7 +679,7 @@ const NAVICONS={
   elena:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.7 7.5 3.8 4 7.2 4c2 0 3.4 1.1 4.8 2.8C13.4 5.1 14.8 4 16.8 4c3.4 0 5.5 3.5 4.2 6.8C19 15.6 12 20 12 20z"/></svg>'
 };
 function renderTabs(){
-  const tabs=[["home","Home"],["prep","Get Ready"],["schedule","Schedule"],["meals","Meal Train"],["mine","My Shifts"]];
+  const tabs=[["home","Home"],["schedule","Schedule"],["meals","Meal Train"],["mine","My Shifts"]];
   if(S.isAdmin)tabs.push(["elena","Elena"]);
   $("#tabs").innerHTML=tabs.map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-tab="${k}">${NAVICONS[k]}<span>${l}</span></button>`).join("");
 }
@@ -773,7 +773,6 @@ function homeView(){
   h+=`<section><div class="sec-h"><h2>Open requests</h2><button class="linkbtn" data-act="tab" data-tab="schedule">See all</button></div><div class="stack">`+
     (rest.length||openMeals.length?rest.map(n=>needRow(n,{showDate:true})).join("")+openMeals.map(s=>mealOpenRow(s.date,s.type,{showDate:true})).join("")
      :`<div class="empty">Nothing open right now — but you can always <button class="linkbtn" data-act="help">offer your own time</button>.</div>`)+`</div></section>`;
-  if(!st.born)h+=`<section><div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(160deg,#fff,#F4F8F2)"><div style="font-size:30px">🌱</div><div style="flex:1;min-width:200px"><b>Help us get ready for baby</b><div class="small muted">Play with Lu, stock the freezer, help with the yard or pamper Elena before the big day.</div></div><button class="btn primary sm" data-act="tab" data-tab="prep">See how</button></div></section>`;
   h+=coverage();
   h+=`<section><div class="sec-h"><h2>Coming up</h2><span class="aside">Who's helping</span></div><div class="stack">${soon.length?soon.map(i=>itemRow(i,{showDate:true})).join(""):`<div class="empty">No one's on the schedule yet. Be the first!</div>`}</div></section>`;
   const tips=String(st.visitNotes||"").split("\n").filter(Boolean);
@@ -1053,7 +1052,7 @@ function render(){
   $("#familyLine").textContent=S.settings.family||"A circle of care for Elena & family";
   if(S.live&&!(S.loaded.s&&S.loaded.n&&S.loaded.p)&&!S.stale){$("#main").innerHTML=`<div class="loading"><div class="spin"></div>Gathering the schedule…</div>`;return}
   if(S.live&&S.loaded.p)checkFeed();
-  const v={home:homeView,prep:prepView,schedule:scheduleView,meals:mealsView,mine:mineView,elena:elenaView}[S.tab]||homeView;
+  const v={home:homeView,schedule:scheduleView,meals:mealsView,mine:mineView,elena:elenaView}[S.tab]||homeView;
   $("#main").innerHTML=v();
 }
 
