@@ -125,6 +125,26 @@
    "who": "James"
   },
   {
+   "id": "cinjda3awzz",
+   "kind": "help",
+   "date": "2026-12-10",
+   "start": "11:30",
+   "dur": 120,
+   "cat": "talulah",
+   "label": "I LOVE Luli",
+   "who": "Abuela"
+  },
+  {
+   "id": "jjzrbat80th",
+   "kind": "meal",
+   "date": "2026-12-10",
+   "start": "17:00",
+   "dur": 30,
+   "meal": "dinner",
+   "dish": "cooking family dinner",
+   "who": "Abuela"
+  },
+  {
    "id": "wfa35lba4a7",
    "kind": "help",
    "date": "2026-12-15",
@@ -145,6 +165,16 @@
    "who": "Abuela"
   },
   {
+   "id": "08ojawifemy",
+   "kind": "help",
+   "date": "2026-12-26",
+   "start": "08:00",
+   "dur": 360,
+   "cat": "talulah",
+   "label": "Love Luli",
+   "who": "Abuela"
+  },
+  {
    "id": "tkh7ufst7w1",
    "kind": "help",
    "date": "2026-12-30",
@@ -155,5 +185,5 @@
    "who": "Lauren"
   }
  ],
- "updated": "2026-12-09T12:02:01Z"
+ "updated": "2026-12-10T03:12:58Z"
 }
