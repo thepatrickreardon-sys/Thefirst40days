@@ -175,6 +175,16 @@
    "who": "Abuela"
   },
   {
+   "id": "aw3l6qf8u6r",
+   "kind": "help",
+   "date": "2026-12-26",
+   "start": "12:00",
+   "dur": 120,
+   "cat": "talulah",
+   "label": "Zoo and lunch",
+   "who": "KK"
+  },
+  {
    "id": "tkh7ufst7w1",
    "kind": "help",
    "date": "2026-12-30",
@@ -185,5 +195,5 @@
    "who": "Lauren"
   }
  ],
- "updated": "2026-12-10T03:12:58Z"
+ "updated": "2026-12-13T07:45:24Z"
 }
