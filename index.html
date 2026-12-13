@@ -178,6 +178,10 @@ section{margin-top:26px}
 .row .rt{font-weight:600;font-size:15.5px;line-height:1.25}
 .row .rm{color:var(--muted);font-size:13.5px;margin-top:2px}
 .row .rn{font-size:13.5px;color:var(--ink2);margin-top:4px;background:#FAF6F1;border-radius:9px;padding:6px 9px}
+.rn.clash{background:#FDE7E4;color:#9B2C1F;font-weight:700}
+.row.fam{background:#F3F7FB;border-style:dashed}
+.cc{position:relative}.cwarn{position:absolute;top:2px;right:3px;font-size:12px}
+.clashbox:empty{display:none}.clashbox{display:grid;gap:10px}
 .row .ra{flex:none;display:flex;gap:6px;align-items:center}
 .row.open{border:1.5px dashed var(--line2);background:#FFFDFB}
 .row.pri{border:1.5px solid #E7B4A6;background:linear-gradient(90deg,#FFF6F2,#fff)}
@@ -469,6 +473,40 @@ const TZ="America/New_York";
 const OWNER_EMAILS=["thepatrickreardon@gmail.com","elenabox@me.com"];
 const FEED="https://raw.githubusercontent.com/thepatrickreardon-sys/Thefirst40days/main/feed/aR5SXx0iAMyxzaGMWc4VX44y.ics";
 const fixCat=o=>{if(o&&o.cat==="tallulah")o.cat="talulah";return o};
+/* ---------- family weekly schedule (Lu's classes + Elena's class) ---------- */
+// Parent Resource Center winter session: Jan 4 – Mar 20, 2027; closed 1/18 and 2/13–2/20.
+const FAM={from:"2027-01-04",to:"2027-03-20",off:["2027-01-18","2027-02-13","2027-02-14","2027-02-15","2027-02-16","2027-02-17","2027-02-18","2027-02-19","2027-02-20"],place:"Parent Resource Center",
+  list:[{id:"fast",who:"lu",title:"FAST Sports",dow:1,start:"10:30",dur:45},
+        {id:"mt",who:"lu",title:"Music Together",dow:2,start:"11:30",dur:45},
+        {id:"moi",who:"elena",title:"Mothers of Infants",dow:2,start:"11:30",dur:60},
+        {id:"span",who:"lu",title:"Spanish for Tots",dow:5,start:"09:30",dur:45}]};
+const famOn=d=>{if(!d||d<FAM.from||d>FAM.to||FAM.off.includes(d))return[];const w=parse(d).getDay();return FAM.list.filter(c=>c.dow===w).map(c=>({...c,date:d}))};
+const isLuCat=c=>c==="talulah"||c==="tallulah"||c==="lu";
+const tmin=t=>{const[h,m]=String(t||"00:00").split(":").map(Number);return h*60+(m||0)};
+const overlaps=(a,b)=>a.date===b.date&&tmin(a.start)<tmin(b.start)+(+b.dur||60)&&tmin(b.start)<tmin(a.start)+(+a.dur||60);
+// Other Talulah bookings that overlap this one (same day, times cross)
+function luClashes(x,uidSelf){if(!x||!isLuCat(x.cat)||x.kind==="meal")return[];
+  return allItems().filter(i=>i.kind!=="meal"&&isLuCat(i.cat)&&!(i.id===x.id&&i.uid===(x.uid||uidSelf))&&!(x.needId&&i.needId===x.needId)&&overlaps(i,x))}
+const famClash=x=>famOn(x.date).filter(c=>overlaps({...c},x));
+function allLuClashes(){const its=allItems().filter(i=>i.kind!=="meal"&&isLuCat(i.cat)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));const out=[];
+  for(let a=0;a<its.length;a++)for(let b=a+1;b<its.length;b++)if(!(its[a].needId&&its[a].needId===its[b].needId)&&overlaps(its[a],its[b]))out.push([its[a],its[b]]);return out}
+function clashNote(i){const cl=luClashes(i);if(!cl.length)return"";
+  return`<div class="rn clash">⚠️ Double-booked: ${cl.map(c=>`${c.uid===S.me.id?"you also have":esc(nameOf(c.uid))+" also has"} Talulah ${fmtRange(c.start,c.dur)}`).join("; ")}. Please sort out who has her.</div>`}
+function famRow(c){const lu=c.who==="lu";
+  return`<div class="row c-sky fam"><div class="ico">${lu?"🎒":"👶"}</div><div class="rb"><div class="rt">${lu?"Lu's class: ":"Elena's class: "}${esc(c.title)}</div>
+   <div class="rm">${fmtRange(c.start,c.dur)} · ${esc(FAM.place)}${lu?"":" · Elena & the baby are out"}</div></div></div>`}
+// Live warning inside sign-up forms
+function formWarn(f,x){const box=f.querySelector(".clashbox");if(!box)return null;const was=!!(f.okclash&&f.okclash.checked);const cl=luClashes(x,S.me.id).filter(c=>c.uid!==S.me.id||c.id!==x.id),fc=famClash(x);let h="";
+  if(cl.length)h+=`<div class="note alert"><h4>⚠️ Talulah is already booked then</h4><p>${cl.map(c=>`<b>${esc(c.uid===S.me.id?"You":nameOf(c.uid))}</b> ${c.uid===S.me.id?"already have":"has"} Talulah ${fmtRange(c.start,c.dur)}${c.title?` (${esc(c.title)})`:""}`).join("<br>")}</p><p class="small" style="margin-top:6px">Pick another time, or check with them first.</p><label class="toggle" style="margin-top:8px"><input type="checkbox" name="okclash"><div><b>Book it anyway</b><span class="small muted"> — I'll coordinate with them</span></div></label></div>`;
+  if(isLuCat(x.cat))fc.filter(c=>c.who==="lu").forEach(c=>{h+=`<div class="note mt"><h4>🎒 Lu has ${esc(c.title)} ${fmtRange(c.start,c.dur)}</h4><p>At the ${esc(FAM.place)}. You'd be taking her, or plan around it.</p></div>`});
+  fc.filter(c=>c.who==="elena").forEach(c=>{h+=`<div class="note mt"><h4>👶 Elena's out ${fmtRange(c.start,c.dur)}</h4><p>She and the baby are at ${esc(c.title)}.</p></div>`});
+  box.innerHTML=h;if(was&&f.okclash)f.okclash.checked=true;return cl}
+function formItem(f){const fd=new FormData(f),k=f.dataset.form;
+  if(k==="claim"){const n=S.needs.find(x=>x.id===fd.get("id"));return n?{id:"_new",kind:"help",needId:n.id,cat:n.cat,date:n.date,start:n.start,dur:+n.dur||60}:null}
+  if(k==="help")return{id:"_new",kind:"help",cat:fd.get("cat")||"other",date:fd.get("date"),start:fd.get("start"),dur:+fd.get("dur")||60};return null}
+function clashSection(){const t=today();const ps=allLuClashes().filter(p=>p[0].date>=t&&(S.isAdmin||p.some(x=>x.uid===S.me.id)));if(!ps.length)return"";
+  return`<section><div class="card" style="border:2px solid #E8A398;background:#FFF6F4"><h3 style="color:#9B2C1F">⚠️ Talulah is double-booked</h3><p class="small muted" style="margin:4px 0 10px">Two people signed up for time with Talulah at the same time. Sort out who has her, then one of them can cancel or change.</p><div class="stack">${ps.map(([a,b])=>`<div class="rn clash" style="margin:0">${fmtDate(a.date,{weekday:"short",month:"short",day:"numeric"})}: <b>${esc(nameOf(a.uid))}</b> ${fmtRange(a.start,a.dur)} and <b>${esc(nameOf(b.uid))}</b> ${fmtRange(b.start,b.dur)}</div>`).join("")}</div></div></section>`}
+function refreshWarn(f){if(!f||!f.querySelector(".clashbox"))return;const x=formItem(f);if(x)formWarn(f,x)}
 
 /* ---------- utils ---------- */
 const $=s=>document.querySelector(s);
@@ -597,6 +635,7 @@ function googleSteps(f){return sheetHead("Almost there 📅","Your calendar file
   <li><span>🔁</span><div>Import again whenever new sign-ups come in.</div></li></ul>
   <div class="mt"><button class="btn primary block" data-act="close">Got it</button></div>`}
 function familyEvents(){const ev=allItems().map(i=>itemEvent(i,true));
+  days().forEach(d=>famOn(d).forEach(c=>ev.push(vevent("fam-"+c.id+"-"+d,(c.who==="lu"?"Lu: ":"Elena: ")+c.title,d,c.start,c.dur,c.who==="lu"?"Lu's class":"Elena's class with the baby",FAM.place))));
   S.needs.filter(n=>isOpen(n)).forEach(n=>{const c=catInfo(n.cat);ev.push(vevent("need-"+n.id,`${n.priority?"★ ":""}Open: ${n.title||c.label}`,n.date,n.start,+n.dur||60,n.note||"",S.settings.address))});return ev}
 function myEvents(){return myAll().filter(i=>i.date>=today()).map(i=>itemEvent(i))}
 function syncSheet(){
@@ -716,7 +755,7 @@ function needRow(n,opts={}){
    <div class="ico">${c.icon}</div>
    <div class="rb"><div class="rt">${n.priority?`<span class="badge pri">★ Elena's priority</span> `:""}${esc(n.title||c.label)}</div>
     <div class="rm">${when}${spots>1?` · ${cl.length}/${spots} helpers`:""}${who?` · ${who}`:(open?" · needs someone":"")}</div>
-    ${n.note?`<div class="rn">${esc(n.note)}</div>`:""}</div>
+    ${n.note?`<div class="rn">${esc(n.note)}</div>`:""}${cl.map(x=>clashNote(x)).join("")}</div>
    <div class="ra">${act}</div></div>`}
 function itemRow(i,opts={}){
   const isMeal=i.kind==="meal";const c=isMeal?MEAL:(catInfo(i.cat));
@@ -724,7 +763,7 @@ function itemRow(i,opts={}){
   const when=(opts.showDate?`${fmtDate(i.date)} · `:"")+(isMeal?`drop-off ~${fmtTime(i.start||"17:00")}`:fmtRange(i.start,i.dur));
   return`<div class="row c-${c.color}"${opts.flat?' style="border:0;padding:0;background:none"':""}><div class="ico">${c.icon}</div>
    <div class="rb"><div class="rt">${t}</div><div class="rm">${when} · ${i.uid===S.me.id||i.linked?`<span class="you">You</span>`:`<span class="who">${esc(nameOf(i.uid))}</span>`}</div>
-   ${i.note?`<div class="rn">${esc(i.note)}</div>`:""}</div>${opts.actions||""}</div>`}
+   ${i.note?`<div class="rn">${esc(i.note)}</div>`:""}${clashNote(i)}</div>${opts.actions||""}</div>`}
 function mealOpenRow(d,t,opts={}){return`<div class="row c-honey open"><div class="ico">${MEAL.icon}</div>
   <div class="rb"><div class="rt">${MEALTYPES[t]} — open</div><div class="rm">${opts.showDate?fmtDate(d)+" · ":""}Meal train · ${esc(S.settings.meals.dropoff||"")}</div></div>
   <div class="ra"><button class="btn soft sm" data-act="meal" data-date="${d}" data-type="${t}">Bring it</button></div></div>`}
@@ -768,7 +807,7 @@ function homeView(){
   const openMeals=mealSlots().filter(s=>s.date>=t&&!mealFor(s.date,s.type)).slice(0,2);
   const soon=allItems().filter(i=>i.date>=t).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||""))).slice(0,6);
   const st=S.settings;
-  let h=hero()+installCard(true);
+  let h=hero()+clashSection()+installCard(true);
   if(pri.length)h+=`<section><div class="sec-h"><h2>★ Elena's priorities</h2><span class="aside">What would help most</span></div><div class="stack">${pri.map(n=>needRow(n,{showDate:true})).join("")}</div></section>`;
   h+=`<section><div class="sec-h"><h2>Open requests</h2><button class="linkbtn" data-act="tab" data-tab="schedule">See all</button></div><div class="stack">`+
     (rest.length||openMeals.length?rest.map(n=>needRow(n,{showDate:true})).join("")+openMeals.map(s=>mealOpenRow(s.date,s.type,{showDate:true})).join("")
@@ -788,12 +827,13 @@ function dayRows(d){
   S.needs.filter(n=>n.date===d).forEach(n=>{if(S.filter==="open"?isOpen(n):matchFilter("help",n.cat))rows.push([n.start,needRow(n),{cls:(catInfo(n.cat)).color,icon:(catInfo(n.cat)).icon,t:n.title||(catInfo(n.cat)).label,open:isOpen(n),pri:n.priority&&isOpen(n)}])});
   items.filter(i=>i.date===d&&!(i.needId&&S.needs.some(n=>n.id===i.needId))).forEach(i=>{if(S.filter!=="open"&&matchFilter(i.kind,i.cat)){const m=i.kind==="meal";const c=m?MEAL:(catInfo(i.cat));rows.push([i.start||"17:00",itemRow(i),{cls:c.color,icon:c.icon,t:m?(i.dish||MEALTYPES[i.mealType]):(i.title||c.label)}])}});
   mealSlots().filter(s=>s.date===d&&!mealFor(s.date,s.type)).forEach(s=>{if(S.filter==="all"||S.filter==="meals"||S.filter==="open")rows.push([s.type==="dinner"?"17:00":s.type==="lunch"?"12:00":"08:00",mealOpenRow(s.date,s.type),{cls:"honey",icon:MEAL.icon,t:MEALTYPES[s.type],open:true}])});
+  if(S.filter==="all"||S.filter==="talulah")famOn(d).forEach(c=>rows.push([c.start,famRow(c),{cls:"sky",icon:c.who==="lu"?"🎒":"👶",t:(c.who==="lu"?"Lu: ":"Elena: ")+c.title,fam:true}]));
   rows.sort((x,y)=>x[0].localeCompare(y[0]));return rows}
-function dayBlock(d,force){const t=today(),rows=dayRows(d);if(!force&&S.filter!=="all"&&!rows.length)return"";
+function dayBlock(d,force){const t=today(),rows=dayRows(d),nh=rows.filter(r=>!r[2].fam).length;if(!force&&S.filter!=="all"&&!rows.length)return"";
   return`<div class="day ${d===t?"is-today":""}" id="d-${d}"><div class="day-h"><div class="day-n"><small>DAY</small><b>${dayNum(d)}</b></div>
-   <div class="dt">${fmtDate(d,{weekday:"long",month:"short",day:"numeric"})}${d===t?" · Today":""}<span>${rows.length?rows.length+" on the schedule":"Nothing yet"}</span></div><div class="sp"></div>
+   <div class="dt">${fmtDate(d,{weekday:"long",month:"short",day:"numeric"})}${d===t?" · Today":""}<span>${nh?nh+" on the schedule":"Nothing yet"}</span></div><div class="sp"></div>
    <button class="btn soft sm" data-act="help" data-date="${d}">＋ Help this day</button></div>
-   <div class="stack">${rows.length?rows.map(r=>r[1]).join(""):`<div class="empty">Free day — <button class="linkbtn" data-act="help" data-date="${d}">sign up to help</button>${S.settings.meals.enabled?` or <button class="linkbtn" data-act="meal">bring a meal</button>`:""}</div>`}</div></div>`}
+   <div class="stack">${rows.map(r=>r[1]).join("")}${nh?"":`<div class="empty">Free day — <button class="linkbtn" data-act="help" data-date="${d}">sign up to help</button>${S.settings.meals.enabled?` or <button class="linkbtn" data-act="meal">bring a meal</button>`:""}</div>`}</div></div>`}
 function calendarGrid(){
   const ds=days(),first=parse(ds[0]),last=parse(ds[39]),t=today();
   const s0=new Date(first);s0.setDate(s0.getDate()-s0.getDay());const e0=new Date(last);e0.setDate(e0.getDate()+(6-e0.getDay()));
@@ -805,7 +845,7 @@ function calendarGrid(){
     const rows=dayRows(k),max=3;
     const pills=rows.slice(0,max).map(r=>{const p=r[2];return`<span class="pill ${p.pri?"pri":p.cls} ${p.open&&!p.pri?"open":""}">${p.pri?"★":p.icon}<span class="pt">${esc(p.t)}</span></span>`}).join("");
     cells+=`<button class="cc ${k===t?"today":""} ${k<t?"past":""} ${k===S.sel?"sel":""}" data-act="selday" data-date="${k}">
-      <div class="cd"><b>${d.getDate()}</b><small>D${dayNum(k)}</small></div>${d.getDate()===1||k===ds[0]?`<span class="mon">${fmtDate(k,{month:"short"})}</span>`:""}
+      <div class="cd"><b>${d.getDate()}</b><small>D${dayNum(k)}</small></div>${allLuClashes().some(x=>x[0].date===k)?'<span class="cwarn" title="Talulah double-booked">⚠️</span>':""}${d.getDate()===1||k===ds[0]?`<span class="mon">${fmtDate(k,{month:"short"})}</span>`:""}
       <div class="pills">${pills}</div>${rows.length>max?`<span class="more">+${rows.length-max} more</span>`:""}</button>`}
   return`<div class="card cal"><div class="cal-top"><h3>${m1===m2.split(" ")[0]?m2:m1+" – "+m2}</h3><span class="small muted">Tap a day</span></div>
    <div class="cal-dow">${["S","M","T","W","T","F","S"].map((x,i)=>`<div>${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][i]}</div>`).join("")}</div>
@@ -820,7 +860,8 @@ function dayMenu(d){
     h+=openNeeds.map(n=>{const c=catInfo(n.cat);return`<div class="dm-open ${n.priority?"pri":""}"><span style="font-size:20px">${c.icon}</span><div class="tx"><b>${n.priority?"★ ":""}${esc(n.title||c.label)}</b><span>${fmtRange(n.start,n.dur)}</span></div><button class="btn ${n.priority?"primary":"soft"} sm" data-act="claim" data-id="${esc(n.id)}">I'll do it</button></div>`}).join("");
     h+=openMeals.map(m=>`<div class="dm-open"><span style="font-size:20px">${MEAL.icon}</span><div class="tx"><b>${MEALTYPES[m.type]} needed</b><span>Meal train · ${esc(S.settings.meals.dropoff||"")}</span></div><button class="btn soft sm" data-act="meal" data-date="${d}" data-type="${m.type}">Bring it</button></div>`).join("")}
   if(its.length){h+=`<div class="dm-sub">Already helping</div>`+its.map(i=>{const m=i.kind==="meal",c=m?MEAL:(catInfo(i.cat));
-    return`<div class="dm-line"><span>${c.icon}</span><span><b>${esc(nameOf(i.uid))}</b> · ${esc(m?(i.dish||MEALTYPES[i.mealType]):(i.title||c.label))}</span><span class="tm">${m?"~"+fmtTime(i.start||"17:00"):fmtTime(i.start)}</span></div>`}).join("")}
+    return`<div class="dm-line"><span>${c.icon}</span><span><b>${esc(nameOf(i.uid))}</b> · ${esc(m?(i.dish||MEALTYPES[i.mealType]):(i.title||c.label))}${!m&&luClashes(i).length?' <b style="color:#B3261E">⚠️ double-booked</b>':""}</span><span class="tm">${m?"~"+fmtTime(i.start||"17:00"):fmtTime(i.start)}</span></div>`}).join("")}
+  const fc=famOn(d);if(fc.length)h+=`<div class="dm-sub">Family schedule</div>`+fc.map(c=>`<div class="dm-line"><span>${c.who==="lu"?"🎒":"👶"}</span><span><b>${c.who==="lu"?"Lu":"Elena"}</b> · ${esc(c.title)}</span><span class="tm">${fmtTime(c.start)}</span></div>`).join("");
   h+=`<div class="dm-sub">What would you like to do?</div><div class="tiles">`;
   if(S.settings.meals.enabled&&openMeals.length)h+=`<button class="tile meal" data-act="meal" data-date="${d}" data-type="${openMeals[0].type}"><span class="ti">${MEAL.icon}</span>Bring a meal</button>`;
   h+=Object.entries(CATS).map(([k,c])=>`<button class="tile" data-act="help" data-date="${d}" data-cat="${k}"><span class="ti">${c.icon}</span>${c.label}</button>`).join("")+`</div>`;
@@ -961,6 +1002,7 @@ function elenaView(){
   const signups=allItems().sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||""))).filter(i=>i.date>=t);
   const def=upcomingDays()[0];
   let h=`<section><div class="card" style="background:linear-gradient(160deg,#fff,#FFF5F0)"><h2>Hi Elena 💛</h2><p class="muted" style="margin:6px 0 0">Ask for what you need. Mark the things that matter most as <b>priority</b> and they'll show up first for everyone.</p></div></section>`;
+  h+=clashSection();
   h+=`<section><div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>📅 Family calendar for home</b><div class="small muted">Every helper, meal and open request in one file for Apple Calendar. Download again anytime to update.</div></div><button class="btn primary sm" data-act="icsfamily">${ICON_A} Download for Apple Calendar</button></div></section>`;
   // add request
   h+=`<section><div class="card"><div class="admin-h"><span class="n">1</span><h3>Ask for help</h3></div>
@@ -1065,10 +1107,11 @@ function helpSheet(date,cat){
    <div class="field"><label class="lbl">In a few words <span class="opt">optional</span></label><input name="title" maxlength="80" placeholder="e.g. Playground + lunch with Talulah"></div>
    <div class="two"><div class="field"><label class="lbl">Day</label>${daySelect("date",date)}</div><div class="field"><label class="lbl">Start time</label>${timeSelect("start","10:00")}</div></div>
    <div><label class="lbl">For how long?</label>${durChips("dur",120)}</div>
+   <div class="clashbox"></div>
    <div class="field"><label class="lbl">Note for Elena <span class="opt">optional</span></label><textarea name="note" rows="2" maxlength="400" placeholder="Anything she should know"></textarea></div>
    ${S.settings.meals.allergies?`<div class="note alert"><h4>⚠️ If you're cooking or bringing snacks</h4><p>${esc(S.settings.meals.allergies)}</p></div>`:""}
    ${nameFields()}
-   <button class="btn primary block" type="submit">Sign me up</button></form>`)}
+   <button class="btn primary block" type="submit">Sign me up</button></form>`);refreshWarn(document.querySelector('#sheet form[data-form="help"]'))}
 function claimSheet(id){
   if(!guardWrite())return;const n=S.needs.find(x=>x.id===id);if(!n)return;const c=catInfo(n.cat);
   openSheet(sheetHead(`${c.icon} ${esc(n.title||c.label)}`,`${fmtDate(n.date,{weekday:"long",month:"long",day:"numeric"})} · ${fmtRange(n.start,n.dur)}`)+
@@ -1076,7 +1119,8 @@ function claimSheet(id){
   (n.note?`<div class="note" style="margin-bottom:14px"><h4>From Elena</h4><p>${esc(n.note)}</p></div>`:"")+
   `<form novalidate data-form="claim" class="form"><input type="hidden" name="id" value="${esc(n.id)}">
    <div class="field"><label class="lbl">Note back <span class="opt">optional</span></label><textarea name="note" rows="2" maxlength="400" placeholder="e.g. I'll bring snacks for Talulah"></textarea></div>
-   ${nameFields()}<button class="btn primary block" type="submit">I'll do it</button></form>`)}
+   <div class="clashbox"></div>
+   ${nameFields()}<button class="btn primary block" type="submit">I'll do it</button></form>`);refreshWarn(document.querySelector('#sheet form[data-form="claim"]'))}
 function mealSheet(date,type){
   if(!guardWrite())return;const m=S.settings.meals;
   if(!m.enabled){toast("The meal train isn't on yet.");return}
@@ -1175,6 +1219,8 @@ document.addEventListener("submit",async e=>{
   const bad=[...f.querySelectorAll("input,select,textarea")].find(x=>!x.checkValidity()||(x.required&&!String(x.value).trim()));
   if(bad){bad.classList.add("err");bad.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>bad.focus(),250);
     toast(bad.name==="pname"?"Please add your name first ✍️":bad.type==="email"?"Please enter a valid email":bad.type==="password"?"Password needs at least 6 characters":bad.name==="dish"?"Tell us what you're bringing":"Please fill in the highlighted box",3200);return}
+  if(kind==="help"||kind==="claim"){const x=formItem(f),cl=x?formWarn(f,x):null;
+    if(cl&&cl.length&&!(f.okclash&&f.okclash.checked)){const b=f.querySelector(".clashbox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});toast("Talulah is already booked then — pick another time, or tick “Book it anyway”",4200);return}}
   const fd=new FormData(f);const btn=f.querySelector('[type="submit"]');let label="";if(btn){btn.disabled=true;label=btn.textContent;btn.textContent="Saving…"}
   try{
     if(kind==="pastelink"){const l=String(fd.get("link")||"").trim();closeSheet();try{const ok=await FB.auth.finishLink(askEmail,l);if(!ok){toast("That doesn't look like the sign-in link — copy it from the email again.");return}await onUser(FB.auth.current());toast("You're signed in 💛");render()}catch(e){console.warn(e);toast("That link didn't work — it may have expired. Send a new one.")}return}
@@ -1209,7 +1255,8 @@ document.addEventListener("submit",async e=>{
       f.reset();toast(ds.length>1?`Posted ${ds.length} requests`:"Request posted")}
   }catch(err){if(!(err&&err._shown)){console.warn(err);toast("Something went wrong"+(err&&err.code?" ("+err.code+")":"")+" — please try again.",4500)}}finally{if(btn){btn.disabled=false;if(label)btn.textContent=label}}
 });
-document.addEventListener("change",e=>{const r=e.target;if(r.name==="opt"&&r.dataset.dur){const d=r.form.querySelector(`input[name="dur"][value="${r.dataset.dur}"]`);if(d)d.checked=true}});
+document.addEventListener("change",e=>{const r=e.target;if(r.name==="opt"&&r.dataset.dur){const d=r.form.querySelector(`input[name="dur"][value="${r.dataset.dur}"]`);if(d)d.checked=true}
+  if(r.form&&r.name!=="okclash"&&["cat","date","start","dur"].includes(r.name))refreshWarn(r.form)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closePop()}});
 
 /* ---------- boot ---------- */
