@@ -479,8 +479,11 @@ const FAM={from:"2027-01-04",to:"2027-03-20",off:["2027-01-18","2027-02-13","202
   list:[{id:"fast",who:"lu",title:"FAST Sports",dow:1,start:"10:30",dur:45},
         {id:"mt",who:"lu",title:"Music Together",dow:2,start:"11:30",dur:45},
         {id:"moi",who:"elena",title:"Mothers of Infants",dow:2,start:"11:30",dur:60},
-        {id:"span",who:"lu",title:"Spanish for Tots",dow:5,start:"09:30",dur:45}]};
-const famOn=d=>{if(!d||d<FAM.from||d>FAM.to||FAM.off.includes(d))return[];const w=parse(d).getDay();return FAM.list.filter(c=>c.dow===w).map(c=>({...c,date:d}))};
+        {id:"span",who:"lu",title:"Spanish for Tots",dow:5,start:"09:30",dur:45},
+        // Patrick takes Lu to these two during his leave (not PRC, so PRC closures don't apply)
+        {id:"nybg",who:"lu",by:"Patrick",title:"NYBG Nature Explorers",dow:3,start:"10:00",dur:60,from:"2027-01-06",to:"2027-03-17",off:[],place:"NY Botanical Garden, Bronx",note:"≈40 min drive each way · 2027 dates not posted yet"},
+        {id:"pollywog",who:"lu",by:"Patrick",title:"Pollywog Adventures",dow:4,start:"10:00",dur:60,from:"2027-01-07",to:"2027-03-18",off:[],place:"Cold Spring Harbor Fish Hatchery",note:"≈25 min drive each way · drop-in"}]};
+const famOn=d=>{if(!d)return[];const w=parse(d).getDay();return FAM.list.filter(c=>c.dow===w&&d>=(c.from||FAM.from)&&d<=(c.to||FAM.to)&&!(c.off||FAM.off).includes(d)).map(c=>({...c,date:d,place:c.place||FAM.place}))};
 const isLuCat=c=>c==="talulah"||c==="tallulah"||c==="lu";
 const tmin=t=>{const[h,m]=String(t||"00:00").split(":").map(Number);return h*60+(m||0)};
 const overlaps=(a,b)=>a.date===b.date&&tmin(a.start)<tmin(b.start)+(+b.dur||60)&&tmin(b.start)<tmin(a.start)+(+a.dur||60);
@@ -494,11 +497,11 @@ function clashNote(i){const cl=luClashes(i);if(!cl.length)return"";
   return`<div class="rn clash">⚠️ Double-booked: ${cl.map(c=>`${c.uid===S.me.id?"you also have":esc(nameOf(c.uid))+" also has"} Talulah ${fmtRange(c.start,c.dur)}`).join("; ")}. Please sort out who has her.</div>`}
 function famRow(c){const lu=c.who==="lu";
   return`<div class="row c-sky fam"><div class="ico">${lu?"🎒":"👶"}</div><div class="rb"><div class="rt">${lu?"Lu's class: ":"Elena's class: "}${esc(c.title)}</div>
-   <div class="rm">${fmtRange(c.start,c.dur)} · ${esc(FAM.place)}${lu?"":" · Elena & the baby are out"}</div></div></div>`}
+   <div class="rm">${fmtRange(c.start,c.dur)} · ${esc(c.place)}${c.by?` · ${esc(c.by)}'s taking her`:""}${lu?"":" · Elena & the baby are out"}</div>${c.note?`<div class="rm">${esc(c.note)}</div>`:""}</div></div>`}
 // Live warning inside sign-up forms
 function formWarn(f,x){const box=f.querySelector(".clashbox");if(!box)return null;const was=!!(f.okclash&&f.okclash.checked);const cl=luClashes(x,S.me.id).filter(c=>c.uid!==S.me.id||c.id!==x.id),fc=famClash(x);let h="";
   if(cl.length)h+=`<div class="note alert"><h4>⚠️ Talulah is already booked then</h4><p>${cl.map(c=>`<b>${esc(c.uid===S.me.id?"You":nameOf(c.uid))}</b> ${c.uid===S.me.id?"already have":"has"} Talulah ${fmtRange(c.start,c.dur)}${c.title?` (${esc(c.title)})`:""}`).join("<br>")}</p><p class="small" style="margin-top:6px">Pick another time, or check with them first.</p><label class="toggle" style="margin-top:8px"><input type="checkbox" name="okclash"><div><b>Book it anyway</b><span class="small muted"> — I'll coordinate with them</span></div></label></div>`;
-  if(isLuCat(x.cat))fc.filter(c=>c.who==="lu").forEach(c=>{h+=`<div class="note mt"><h4>🎒 Lu has ${esc(c.title)} ${fmtRange(c.start,c.dur)}</h4><p>At the ${esc(FAM.place)}. You'd be taking her, or plan around it.</p></div>`});
+  if(isLuCat(x.cat))fc.filter(c=>c.who==="lu").forEach(c=>{h+=`<div class="note mt"><h4>🎒 Lu has ${esc(c.title)} ${fmtRange(c.start,c.dur)}</h4><p>${c.by?`${esc(c.by)}'s taking her (${esc(c.place)}). Plan around it.`:`At the ${esc(c.place)}. You'd be taking her, or plan around it.`}</p></div>`});
   fc.filter(c=>c.who==="elena").forEach(c=>{h+=`<div class="note mt"><h4>👶 Elena's out ${fmtRange(c.start,c.dur)}</h4><p>She and the baby are at ${esc(c.title)}.</p></div>`});
   box.innerHTML=h;if(was&&f.okclash)f.okclash.checked=true;return cl}
 function formItem(f){const fd=new FormData(f),k=f.dataset.form;
@@ -635,7 +638,7 @@ function googleSteps(f){return sheetHead("Almost there 📅","Your calendar file
   <li><span>🔁</span><div>Import again whenever new sign-ups come in.</div></li></ul>
   <div class="mt"><button class="btn primary block" data-act="close">Got it</button></div>`}
 function familyEvents(){const ev=allItems().map(i=>itemEvent(i,true));
-  days().forEach(d=>famOn(d).forEach(c=>ev.push(vevent("fam-"+c.id+"-"+d,(c.who==="lu"?"Lu: ":"Elena: ")+c.title,d,c.start,c.dur,c.who==="lu"?"Lu's class":"Elena's class with the baby",FAM.place))));
+  days().forEach(d=>famOn(d).forEach(c=>ev.push(vevent("fam-"+c.id+"-"+d,(c.who==="lu"?"Lu: ":"Elena: ")+c.title,d,c.start,c.dur,c.who==="lu"?"Lu's class"+(c.by?" ("+c.by+" taking her)":""):"Elena's class with the baby",c.place))));
   S.needs.filter(n=>isOpen(n)).forEach(n=>{const c=catInfo(n.cat);ev.push(vevent("need-"+n.id,`${n.priority?"★ ":""}Open: ${n.title||c.label}`,n.date,n.start,+n.dur||60,n.note||"",S.settings.address))});return ev}
 function myEvents(){return myAll().filter(i=>i.date>=today()).map(i=>itemEvent(i))}
 function syncSheet(){
@@ -861,7 +864,7 @@ function dayMenu(d){
     h+=openMeals.map(m=>`<div class="dm-open"><span style="font-size:20px">${MEAL.icon}</span><div class="tx"><b>${MEALTYPES[m.type]} needed</b><span>Meal train · ${esc(S.settings.meals.dropoff||"")}</span></div><button class="btn soft sm" data-act="meal" data-date="${d}" data-type="${m.type}">Bring it</button></div>`).join("")}
   if(its.length){h+=`<div class="dm-sub">Already helping</div>`+its.map(i=>{const m=i.kind==="meal",c=m?MEAL:(catInfo(i.cat));
     return`<div class="dm-line"><span>${c.icon}</span><span><b>${esc(nameOf(i.uid))}</b> · ${esc(m?(i.dish||MEALTYPES[i.mealType]):(i.title||c.label))}${!m&&luClashes(i).length?' <b style="color:#B3261E">⚠️ double-booked</b>':""}</span><span class="tm">${m?"~"+fmtTime(i.start||"17:00"):fmtTime(i.start)}</span></div>`}).join("")}
-  const fc=famOn(d);if(fc.length)h+=`<div class="dm-sub">Family schedule</div>`+fc.map(c=>`<div class="dm-line"><span>${c.who==="lu"?"🎒":"👶"}</span><span><b>${c.who==="lu"?"Lu":"Elena"}</b> · ${esc(c.title)}</span><span class="tm">${fmtTime(c.start)}</span></div>`).join("");
+  const fc=famOn(d);if(fc.length)h+=`<div class="dm-sub">Family schedule</div>`+fc.map(c=>`<div class="dm-line"><span>${c.who==="lu"?"🎒":"👶"}</span><span><b>${c.who==="lu"?"Lu":"Elena"}</b> · ${esc(c.title)}${c.by?` (with ${esc(c.by)})`:""}</span><span class="tm">${fmtTime(c.start)}</span></div>`).join("");
   h+=`<div class="dm-sub">What would you like to do?</div><div class="tiles">`;
   if(S.settings.meals.enabled&&openMeals.length)h+=`<button class="tile meal" data-act="meal" data-date="${d}" data-type="${openMeals[0].type}"><span class="ti">${MEAL.icon}</span>Bring a meal</button>`;
   h+=Object.entries(CATS).map(([k,c])=>`<button class="tile" data-act="help" data-date="${d}" data-cat="${k}"><span class="ti">${c.icon}</span>${c.label}</button>`).join("")+`</div>`;
