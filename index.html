@@ -826,7 +826,7 @@ function dayRows(d){
   const rows=[],items=allItems();
   S.needs.filter(n=>n.date===d).forEach(n=>{if(S.filter==="open"?isOpen(n):matchFilter("help",n.cat))rows.push([n.start,needRow(n),{cls:(catInfo(n.cat)).color,icon:(catInfo(n.cat)).icon,t:n.title||(catInfo(n.cat)).label,open:isOpen(n),pri:n.priority&&isOpen(n)}])});
   items.filter(i=>i.date===d&&!(i.needId&&S.needs.some(n=>n.id===i.needId))).forEach(i=>{if(S.filter!=="open"&&matchFilter(i.kind,i.cat)){const m=i.kind==="meal";const c=m?MEAL:(catInfo(i.cat));rows.push([i.start||"17:00",itemRow(i),{cls:c.color,icon:c.icon,t:m?(i.dish||MEALTYPES[i.mealType]):(i.title||c.label)}])}});
-  mealSlots().filter(s=>s.date===d&&!mealFor(s.date,s.type)).forEach(s=>{if(S.filter==="all"||S.filter==="meals"||S.filter==="open")rows.push([s.type==="dinner"?"17:00":s.type==="lunch"?"12:00":"08:00",mealOpenRow(s.date,s.type),{cls:"honey",icon:MEAL.icon,t:MEALTYPES[s.type],open:true}])});
+  mealSlots().filter(s=>s.date===d&&!mealFor(s.date,s.type)).forEach(s=>{if(S.filter==="meals"||S.filter==="open")rows.push([s.type==="dinner"?"17:00":s.type==="lunch"?"12:00":"08:00",mealOpenRow(s.date,s.type),{cls:"honey",icon:MEAL.icon,t:MEALTYPES[s.type],open:true,mealOpen:true}])});
   if(S.filter==="all"||S.filter==="talulah")famOn(d).forEach(c=>rows.push([c.start,famRow(c),{cls:"sky",icon:c.who==="lu"?"🎒":"👶",t:(c.who==="lu"?"Lu: ":"Elena: ")+c.title,fam:true}]));
   rows.sort((x,y)=>x[0].localeCompare(y[0]));return rows}
 function dayBlock(d,force){const t=today(),rows=dayRows(d),nh=rows.filter(r=>!r[2].fam).length;if(!force&&S.filter!=="all"&&!rows.length)return"";
@@ -842,7 +842,7 @@ function calendarGrid(){
   let cells="";
   for(let d=new Date(s0);d<=e0;d.setDate(d.getDate()+1)){const k=ymd(d);
     if(!inRange(k)){cells+=`<div class="cc out"><div class="cd"><b>${d.getDate()}</b></div></div>`;continue}
-    const rows=dayRows(k),max=3;
+    const rows=dayRows(k).filter(r=>!r[2].mealOpen),max=3;
     const pills=rows.slice(0,max).map(r=>{const p=r[2];return`<span class="pill ${p.pri?"pri":p.cls} ${p.open&&!p.pri?"open":""}">${p.pri?"★":p.icon}<span class="pt">${esc(p.t)}</span></span>`}).join("");
     cells+=`<button class="cc ${k===t?"today":""} ${k<t?"past":""} ${k===S.sel?"sel":""}" data-act="selday" data-date="${k}">
       <div class="cd"><b>${d.getDate()}</b><small>D${dayNum(k)}</small></div>${allLuClashes().some(x=>x[0].date===k)?'<span class="cwarn" title="Talulah double-booked">⚠️</span>':""}${d.getDate()===1||k===ds[0]?`<span class="mon">${fmtDate(k,{month:"short"})}</span>`:""}
@@ -979,7 +979,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Dec 8 · v11";
+const APP_VER="Dec 13 · v12";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
