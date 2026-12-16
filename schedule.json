@@ -155,6 +155,16 @@
    "who": "Adele"
   },
   {
+   "id": "xjp2fbykkte",
+   "kind": "help",
+   "date": "2026-12-16",
+   "start": "17:30",
+   "dur": 120,
+   "cat": "cook",
+   "label": "I'll make dinner tomorrow.",
+   "who": "Abuela"
+  },
+  {
    "id": "6y80j2so5iy",
    "kind": "help",
    "date": "2026-12-25",
@@ -175,13 +185,13 @@
    "who": "Abuela"
   },
   {
-   "id": "aw3l6qf8u6r",
+   "id": "ygre95zvqsx",
    "kind": "help",
-   "date": "2026-12-26",
-   "start": "12:00",
+   "date": "2026-12-27",
+   "start": "10:00",
    "dur": 120,
    "cat": "talulah",
-   "label": "Zoo and lunch",
+   "label": "Zoo with KK and Dylan!",
    "who": "KK"
   },
   {
@@ -195,5 +205,5 @@
    "who": "Lauren"
   }
  ],
- "updated": "2026-12-13T07:45:24Z"
+ "updated": "2026-12-16T03:57:54Z"
 }
