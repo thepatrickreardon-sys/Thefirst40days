@@ -165,6 +165,16 @@
    "who": "Abuela"
   },
   {
+   "id": "9wf5xj8it6b",
+   "kind": "help",
+   "date": "2026-12-18",
+   "start": "08:30",
+   "dur": 240,
+   "cat": "talulah",
+   "label": "Time with Talulah",
+   "who": "Abuela"
+  },
+  {
    "id": "6y80j2so5iy",
    "kind": "help",
    "date": "2026-12-25",
@@ -205,5 +215,5 @@
    "who": "Lauren"
   }
  ],
- "updated": "2026-12-16T03:57:54Z"
+ "updated": "2026-12-18T00:48:28Z"
 }
