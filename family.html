@@ -204,8 +204,14 @@ textarea.in1{min-height:84px;resize:vertical}
 .nb:empty::before{content:"Start typing…";color:var(--soft)}
 .nb h3{font-size:20px;font-weight:800;margin:10px 0 4px}
 .nb ul.cl{list-style:none;padding-left:0}
-.nb ul.cl>li{position:relative;padding-left:34px;min-height:32px}
-.nb ul.cl>li::before{content:"";position:absolute;left:2px;top:3px;width:21px;height:21px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--soft)}
+.nb ul.cl>li{position:relative;padding:7px 0 7px 40px;min-height:40px}
+.saybox{margin:10px 0 2px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.saybox .saytx{width:100%;min-height:58px}
+.sayls{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto}.sayls:not(:empty){margin:8px 2px 2px}
+.sayls span{position:relative;padding:3px 0 3px 26px;font-size:15px;line-height:1.35}.sayls span::before{content:"";position:absolute;left:2px;top:6px;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--soft)}
+.sayrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.sayrow small{color:var(--soft);font-size:12.5px;line-height:1.3}.saygo{flex:none}.saygo:disabled{opacity:.45}
+.nbtn{width:100%;margin-top:10px}
+.nb ul.cl>li::before{content:"";position:absolute;left:3px;top:8px;width:23px;height:23px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--soft)}
 .nb ul.cl>li[data-c]::before{background:var(--tom);box-shadow:none}
 .nb ul.cl>li[data-c]{color:var(--soft);text-decoration:line-through}
 .nb li[data-task]::after{content:" → task";font-size:12px;font-weight:800;color:var(--tom);text-decoration:none;display:inline-block;margin-left:6px}
@@ -654,8 +660,9 @@ function vNotes(){{const nn2=Object.keys(S.notes).length;head(nn2+' note'+(nn2==
  L.sort((a,b)=>(b[1].pinned?1:0)-(a[1].pinned?1:0)||b[1].upd-a[1].upd);
  const ch=(k,t)=>`<button class="chip" data-act="nf" data-f="${esc(k)}" aria-pressed="${nf===k}">${t}</button>`;
  return`<input class="srch" type="search" placeholder="Search notes" value="${esc(nq)}" data-in="nq" data-keep="1" aria-label="Search notes">
+ <button class="pill t nbtn" data-act="newtodo">+ New to-do list</button>
  <div class="chips sc" style="margin-top:10px">${ch('all','All')}${ch('pinned','Pinned')}${fs.map(f=>ch('f:'+f,esc(f))).join('')}${people().map(([id,p])=>ch('p:'+id,dot(id)+esc(p.name))).join('')}</div>
- <div style="margin-top:6px">${L.length?L.map(([id,n])=>{const body=plain(n.body),t=nTitle(n),sn=n.title?body:body.split('\n').slice(1).join(' ');return`<button class="note" data-act="note" data-id="${esc(id)}"><b>${n.pinned?`<span class="pin">${ic('pin')}</span>`:''}${esc(t)}</b><p>${esc(sn.slice(0,160))||'No additional text'}</p><div class="meta"><span>${esc(n.folder||'Inbox')}</span>${(n.links||[]).slice(0,3).map(l=>`<span class="lk">${esc(linkLabel(l))}</span>`).join('')}<span>${esc(nmx(n.by))} · ${ago(n.upd)}</span></div></button>`}).join(''):`<div class="empty" style="margin-top:10px">${qq?'No notes match “'+esc(nq)+'”.':'No notes yet. Tap + or use Quick note on Today.'}</div>`}</div>`}
+ <div style="margin-top:6px">${L.length?L.map(([id,n])=>{const body=plain(n.body),t=nTitle(n),sn=n.title?body:body.split('\n').slice(1).join(' ');return`<button class="note" data-act="note" data-id="${esc(id)}"><b>${n.pinned?`<span class="pin">${ic('pin')}</span>`:''}${esc(t)}</b><p>${esc(sn.slice(0,160))||'No additional text'}</p><div class="meta"><span>${esc(n.folder||'Inbox')}</span>${(c=>c?`<span>${c[0]} of ${c[1]} done</span>`:'')(clCount(n.body))}${(n.links||[]).slice(0,3).map(l=>`<span class="lk">${esc(linkLabel(l))}</span>`).join('')}<span>${esc(nmx(n.by))} · ${ago(n.upd)}</span></div></button>`}).join(''):`<div class="empty" style="margin-top:10px">${qq?'No notes match “'+esc(nq)+'”.':'No notes yet. Tap + or use Quick note on Today.'}</div>`}</div>`}
 
 function trow([id,x]){const t=today(),late=x.due&&x.due<t&&!x.done,lk=x.link?.ev?S.events[x.link.ev]?.title:x.link?.note?nTitle(S.notes[x.link.note]||{}):'';
  return`<div class="trow ${x.done?'done':''}"><button class="tcb ${x.done?'on':''}" data-act="tdone" data-id="${esc(id)}" aria-label="${x.done?'Mark not done':'Mark done'}"></button><div class="tbody" data-act="task" data-id="${esc(id)}"><b>${esc(x.t)}</b><div class="tmeta">${x.owner?'<span class="who2">'+dot(x.owner)+esc(nm(x.owner))+'</span>':`<button class="claim" data-act="tclaim" data-id="${esc(id)}">I’ll take it</button>`}${x.due?`<span class="due ${late?'late':''}">${late?'Overdue · ':''}${esc(relD(x.due))}</span>`:''}${lk?`<span class="lk">${esc(lk)}</span>`:''}${x.bill&&x.amt?`<span class="lk">$${esc(String(x.amt).replace(/^\$/,''))}</span>`:''}${x.rot?'<span>⇄ takes turns</span>':''}${x.rep?`<span>↻ ${({daily:'daily',weekdays:'weekdays',weekly:'weekly','2weeks':'every 2 wks',monthly:'monthly',yearly:'yearly'})[x.rep]||''}</span>`:''}${x.done&&x.doneBy?`<span>Done by ${esc(nm(x.doneBy))}</span>`:''}</div></div></div>`}
@@ -770,7 +777,7 @@ function evFromForm(s){s.sync();const f=s.f;const ev={title:f.title.trim(),who:f
  if(f.rep==='none')ev.date=f.date;else ev.recur={days:f.rep==='daily'?[0,1,2,3,4,5,6]:(f.days.length?f.days:[dow(f.date)]),start:f.date,until:f.until||'',every:f.rep==='2w'?2:1};
  return ev}
 async function saveEv(s){const ev=evFromForm(s);if(!ev.title)return toast('Give it a name');const old=s.id&&S.events[s.id];
- if(!old){const id=nid();ev.by=me;ev.created=Date.now();ev.upd=Date.now();if(s.f.fromNote){const n=S.notes[s.f.fromNote];if(n)put('notes',s.f.fromNote,{...n,links:[...(n.links||[]),{ev:id}],upd:Date.now(),by:me})}put('events',id,ev);logIt('added '+ev.title+' ('+(ev.recur?recurTxt(ev):fmtD(ev.date))+')');closeSheet();toast('Added');return}
+ if(!old){const id=nid();ev.by=me;ev.created=Date.now();ev.upd=Date.now();if(s.f.fromNote){const n=S.notes[s.f.fromNote];if(n)put('notes',s.f.fromNote,{...n,links:[...(n.links||[]),{ev:id}],upd:Date.now(),by:me})}put('events',id,ev);logIt('added '+ev.title+' ('+(ev.recur?recurTxt(ev):fmtD(ev.date))+')');closeSheet();calAsk(id);return}
  const o=s.o;const keep={root:old.root,review:old.review,by:old.by,created:old.created,skips:old.skips,fromNote:old.fromNote};
  if(old.recur&&o){const sc=await scopeQ('Change which events?');if(!sc)return;
   if(sc===1){const p={};for(const k of OV)if(JSON.stringify(ev[k]??'')!==JSON.stringify(o[k]??''))p[k]=ev[k];if(s.f.date!==o.date)p.date=s.f.date;setOcc(o,p);logIt('changed '+ev.title+' on '+fmtD(o.orig)+' (just that day)');closeSheet();closeSheet();return}
@@ -793,24 +800,54 @@ async function doMove(o,date,start,end){if(o.ev.recur){const sc=await scopeQ('Mo
 const OK={B:1,STRONG:1,I:1,EM:1,U:1,H3:1,P:1,DIV:1,BR:1,UL:1,OL:1,LI:1};
 function sanitize(h){const d=new DOMParser().parseFromString('<div>'+String(h||'')+'</div>','text/html'),r=d.body.firstChild;(function w(n){for(const c of[...n.childNodes]){if(c.nodeType===3)continue;if(c.nodeType!==1){c.remove();continue}w(c);if(!OK[c.tagName]){c.replaceWith(...c.childNodes);continue}for(const a of[...c.attributes]){const keep=(c.tagName==='LI'&&(a.name==='data-c'||(a.name==='data-task'&&/^[\w-]+$/.test(a.value))))||(c.tagName==='UL'&&a.name==='class'&&a.value==='cl');if(!keep)c.removeAttribute(a.name)}}})(r);return r?r.innerHTML:''}
 function newNote(links,open=true,extra){const id=nid();const n={title:'',body:'',folder:'Inbox',pinned:false,links:links||[],created:Date.now(),upd:Date.now(),by:me,...(extra||{})};put('notes',id,n);if(open)noteSheet(id);return id}
+/* talk or type → separate to-dos. Splits on lines, punctuation and "and then"; when dictation has no punctuation, on the next action word. */
+const DOV='call|text|email|buy|get|grab|order|pick up|drop off|wash|fold|clean|vacuum|sweep|mop|book|schedule|make|cook|bring|take|send|pay|fix|return|pack|unpack|print|sign|fill out|set up|put|empty|change|water|feed|walk|check|find|cancel|renew|register|install|move|charge|refill|prep|write|ask|tell|organize|sterilize|mail|ship|throw out|clear|finish|start|update|look up|figure out|research'.split('|');
+const DOKEEP=new Set('to and or can could should must please the a an my our your his her their this that these those go for of in on at with not dont don\'t didn\'t will would might let us we i you he she they gonna who when if from no new first last by then help lets let\'s'.split(' '));
+function splitTodos(raw){let t=String(raw||'').replace(/\r/g,'').replace(/[•☐☑▢◦]/g,'\n').replace(/\bnew line\b/gi,'\n').replace(/[’‘]/g,"'");
+ t=t.replace(/\b(a|p)\.\s?m\./gi,'$1m').replace(/\b(Dr|Mr|Mrs|Ms|St|Ave|Rd|vs|approx)\./g,'$1');
+ t=t.replace(/,(\s*(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?\s+\d)/g,'\u0001$1').replace(/(\d),(\s*(?:\d{4}\b|\d{3}\b))/g,'$1\u0001$2');
+ const parts=t.split(/\n+|[;,]+|[.!?]+(?=\s|$)|\s+(?:and then|and also|then also|also|then|next|plus|after that)\s+/i),out=[];
+ const isDo=(w,i)=>{const one=(w[i]||'').toLowerCase(),two=one+' '+(w[i+1]||'').toLowerCase();return DOV.includes(two)?2:DOV.includes(one)?1:0};
+ for(const p of parts){const w=p.trim().split(/\s+/).filter(Boolean);let cur=[];
+  for(let i=0;i<w.length;i++){const n=cur.length>1||(cur.length&&/^and$/i.test(w[i-1]))?isDo(w,i):0,prev=(w[i-1]||'').toLowerCase(),nx=(w[i+n]||'').toLowerCase();
+   const joined=prev==='and'&&cur.length>2; // "wash the bottles and fold the laundry"
+   if(n&&nx&&(w[i-2]||'').toLowerCase()!=='help'&&!/^(with|from|for|about|and|or|is|are|was|to|at|on|in)$/.test(nx)&&(joined||!DOKEEP.has(prev))){if(joined)cur.pop();out.push(cur.join(' '));cur=[]}
+   cur.push(w[i])}
+  out.push(cur.join(' '))}
+ const seen=new Set();
+ return out.map(x=>{let y=x.replace(/\u0001/g,',').trim(),b;do{b=y;y=y.replace(/^(?:[-–—*]\s*|\d+[.)]\s+|(?:okay|ok|so|um+|uh+|and|also|then|next|first|second|third|last|finally|please|like)\s+(?=\S)|(?:i|we|you)\s+(?:also\s+)?(?:need|have|want|got)\s+to\s+|(?:i|we)(?:'ve|\s+have)\s+got\s+to\s+|(?:i|we)\s+(?:should|must|gotta)\s+|(?:i|we)\s+need\s+(?=\S)|(?:don't|do not)\s+forget\s+to\s+|remember\s+to\s+|make\s+sure\s+(?:to|we|i)\s+|need\s+to\s+|have\s+to\s+)/i,'')}while(y!==b);
+  y=y.replace(/\s+(?:and|then|also|um+|uh+)$/i,'').trim();return y.charAt(0).toUpperCase()+y.slice(1)}).filter(x=>/[\p{L}\p{N}]/u.test(x)&&!/^(?:and|also|then|okay|ok|so|um+|uh+|first|next|please|like)$/i.test(x)&&!seen.has(x.toLowerCase())&&seen.add(x.toLowerCase()))}
 let edT;
-function noteSheet(id){const s=openSheet({full:true,html:()=>{const n=S.notes[id];if(!n)return shd('Note')+'<p class="muted">Deleted.</p>';return`<div class="ned"><div class="shd"><button class="x" data-act="close" style="color:var(--tom)">‹ Done</button><span style="flex:1"></span><button class="pill o" data-act="npin" data-id="${esc(id)}">${n.pinned?'Unpin':'Pin'}</button><button class="pill o" data-act="ndel" data-id="${esc(id)}" style="color:var(--tom)">Delete</button></div>
+const clCount=h=>{if(!/class="cl"/.test(h||''))return null;const L=[...new DOMParser().parseFromString(h,'text/html').querySelectorAll('ul.cl>li')].filter(x=>x.textContent.trim());return L.length?[L.filter(x=>x.hasAttribute('data-c')).length,L.length]:null};
+function addTodos(nb,items){let ul=nb.lastElementChild;while(ul&&!ul.textContent.trim()&&!ul.matches('ul,ol')&&ul.previousElementSibling)ul=ul.previousElementSibling;if(!ul||!ul.matches('ul.cl')){ul=document.createElement('ul');ul.className='cl';nb.append(ul)}
+ for(const li of[...ul.children])if(!li.textContent.trim())li.remove();for(const t of items){const li=document.createElement('li');li.textContent=t;ul.append(li)}}
+/* turn the plain writing in a note into to-dos; headings and lists already there are left alone */
+function looseToTodos(nb){let run=[],n=0;const flush=()=>{if(!run.length)return;const L=splitTodos(plain(run.map(x=>x.nodeType===3?esc(x.textContent):x.outerHTML).join('')));if(L.length){const ul=document.createElement('ul');ul.className='cl';for(const t of L){const li=document.createElement('li');li.textContent=t;ul.append(li)}run[0].before(ul);n+=L.length}if(L.length)run.forEach(x=>x.remove());run=[]};
+ for(const c of[...nb.childNodes]){if(c.nodeType===1&&(c.matches('ul,ol,h3')||c.querySelector('ul,ol,h3')))flush();else run.push(c)}flush();return n}
+function noteSheet(id){const say={v:''};const s=openSheet({full:true,html:()=>{const n=S.notes[id];if(!n)return shd('Note')+'<p class="muted">Deleted.</p>';return`<div class="ned"><div class="shd"><button class="x" data-act="close" style="color:var(--tom)">‹ Done</button><span style="flex:1"></span><button class="pill o" data-act="npin" data-id="${esc(id)}">${n.pinned?'Unpin':'Pin'}</button><button class="pill o" data-act="ndel" data-id="${esc(id)}" style="color:var(--tom)">Delete</button></div>
  <input class="nt" value="${esc(n.title)}" placeholder="Title" aria-label="Title">
  <div class="tb"><button data-cmd="bold" aria-label="Bold"><b>B</b></button><button data-cmd="italic" aria-label="Italic"><i>I</i></button><button data-cmd="h3">Heading</button><button data-cmd="insertUnorderedList">• List</button><button data-cmd="cl">☐ Checklist</button><button data-cmd="totask">→ Task</button><button data-cmd="toev">→ Event</button></div>
+ <div class="saybox"><textarea class="in1 saytx" rows="2" aria-label="Say or type your to-dos" placeholder="Say or type everything you need to do">${esc(say.v)}</textarea><div class="sayls" aria-live="polite"></div><div class="sayrow"><small>Tap the mic on your keyboard and just talk.</small><button type="button" class="pill t saygo" disabled>Add to checklist</button></div></div>
  <div class="nb" contenteditable="true" aria-label="Note text"></div>
  <div class="nfoot"><div class="two"><label class="fld"><span>Folder</span><input class="in1 nfold" value="${esc(n.folder||'Inbox')}" list="folders"><datalist id="folders">${[...new Set(Object.values(S.notes).map(x=>x.folder||'Inbox'))].map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label><div class="fld"><span>Last edit</span><div class="muted" style="padding-top:12px">${esc(nm(n.by))} · ${ago(n.upd)}</div></div></div>
  <div class="fld"><span>Shows up with</span><div class="chips nlinks">${(n.links||[]).map((l,i)=>`<button class="chip" data-act="nunlink" data-id="${esc(id)}" data-i="${i}">${esc(linkLabel(l))}${l.ev?(l.d?' (this day)':' (every time)'):''} ✕</button>`).join('')}<button class="chip" data-act="nlink" data-id="${esc(id)}">+ Event or person</button></div></div></div></div>`},
- mount:(sb,s)=>{s.nid=id;fill(s)}});
+ mount:(sb,s)=>{s.nid=id;s.say=say;fill(s)}});
  s.close=()=>{clearTimeout(edT);saveNote(s,true)};
  s.refresh=remote=>{if(!remote)saveNote(s);const nb=s.el.querySelector('.nb');const html=nb&&!remote?nb.innerHTML:undefined;paint(s);fill(s,html)};return s}
 function fill(s,html){const n=S.notes[s.nid];if(!n)return;const nb=s.el.querySelector('.nb');nb.innerHTML=html??sanitize(n.body);s.last=sanitize(nb.innerHTML);
+ const tx=s.el.querySelector('.saytx'),go=s.el.querySelector('.saygo'),ls=s.el.querySelector('.sayls'),show=()=>{const L=splitTodos(tx.value);s.say.v=tx.value;ls.innerHTML=L.map(t=>`<span>${esc(t)}</span>`).join('');go.disabled=!L.length;go.textContent=L.length?'Add '+L.length+(L.length===1?' item':' items'):'Add to checklist'};
+ tx.addEventListener('input',show);show();
+ go.addEventListener('click',()=>{const L=splitTodos(tx.value);if(!L.length)return;addTodos(nb,L);tx.value='';show();saveNote(s);tx.blur();toast(L.length===1?'Added 1 item':'Added '+L.length+' items')});
+ const inTick=e=>{const li=e.target.closest&&e.target.closest('ul.cl>li');return li&&e.clientX-li.getBoundingClientRect().left<40?li:null};
+ nb.addEventListener('mousedown',e=>{if(inTick(e))e.preventDefault()}); // ticking shouldn't open the keyboard
  const sv=()=>{clearTimeout(edT);edT=setTimeout(()=>saveNote(s),600)};
  nb.addEventListener('input',()=>{$$('li',nb).forEach((li,i,a)=>{if(li.dataset.task&&a.some((x,j)=>j<i&&x.dataset.task===li.dataset.task))li.removeAttribute('data-task');if(!li.textContent.trim()&&li.hasAttribute('data-c'))li.removeAttribute('data-c')});sv()});
  s.el.querySelector('.nt').addEventListener('input',sv);s.el.querySelector('.nfold').addEventListener('change',sv);
- nb.addEventListener('click',e=>{const li=e.target.closest('ul.cl>li');if(!li)return;const r=li.getBoundingClientRect();if(e.clientX-r.left<30){li.toggleAttribute('data-c');saveNote(s)}});
+ nb.addEventListener('click',e=>{const li=inTick(e);if(li){li.toggleAttribute('data-c');saveNote(s)}});
  s.el.querySelector('.tb').addEventListener('mousedown',e=>e.preventDefault());
  s.el.querySelector('.tb').addEventListener('click',e=>{const b=e.target.closest('[data-cmd]');if(!b)return;const c=b.dataset.cmd;nb.focus();
   if(c==='h3')document.execCommand('formatBlock',false,'h3');
+  else if(c==='cl'&&!selEl()?.closest('.nb ul,.nb ol')&&(()=>{const was=nb.innerHTML,k=looseToTodos(nb);if(!k)return false;toast('Turned into '+k+(k===1?' to-do':' to-dos'),'Undo',()=>{if(!nb.isConnected)return;nb.innerHTML=was;saveNote(s)});return true})()){}
   else if(c==='cl'){document.execCommand('insertUnorderedList');const ul=selEl()?.closest('ul');if(ul&&nb.contains(ul))ul.classList.add('cl')}
   else if(c==='totask'||c==='toev'){const li=selEl()?.closest('li'),txt=((li&&nb.contains(li)?li.textContent:'')||String(getSelection())||'').trim();if(!txt)return toast('Put the cursor on a line first');
    if(c==='totask'){const tid=nid();if(li)li.setAttribute('data-task',tid);saveNote(s);put('tasks',tid,{t:txt,owner:null,due:'',done:false,link:{note:s.nid},from:{note:s.nid},remind:'',created:Date.now(),by:me});logIt('made a task from a note: '+txt);toast('Task added','Open',()=>taskForm(tid))}
@@ -818,7 +855,7 @@ function fill(s,html){const n=S.notes[s.nid];if(!n)return;const nb=s.el.querySel
   else document.execCommand(c);sv()})}
 const selEl=()=>{const n=getSelection()?.anchorNode;return n?(n.nodeType===1?n:n.parentElement):null};
 function saveNote(s,closing){const n=S.notes[s.nid],el=s.el;if(!n)return;const nb=el.querySelector('.nb');if(!nb)return;const body=sanitize(nb.innerHTML),title=el.querySelector('.nt').value.trim(),folder=el.querySelector('.nfold').value.trim()||'Inbox';
- if(closing&&!plain(body)&&!title&&!(n.links||[]).length&&Date.now()-n.created<6e5){del('notes',s.nid);return}
+ if(closing&&!plain(body)&&(!title||title==='To-do list')&&!(n.links||[]).length&&Date.now()-n.created<6e5){del('notes',s.nid);return}
  if(body===sanitize(n.body)&&title===n.title&&folder===(n.folder||'Inbox'))return;
  s.mine=Date.now();put('notes',s.nid,{...n,body,title,folder,upd:Date.now(),by:me})}
 
@@ -845,8 +882,11 @@ function alarm(rem,kind,start){if(!rem)return'';let tr;if(rem==='am')tr=kind==='
 function vev(uidv,title,date,o,extra){const all=o.kind==='allday'||!o.start;const st=all?`DTSTART;VALUE=DATE:${icsD(date)}`:`DTSTART:${icsD(date,o.start)}`;const en=all?`DTEND;VALUE=DATE:${icsD(addD(date,1))}`:`DTEND:${icsD(date,o.end||(()=>{const m=mins(o.start)+(o.kind==='flex'?60:30);return pad(Math.floor(m/60)%24)+':'+pad(m%60)})())}`;
  return`BEGIN:VEVENT\r\nUID:${uidv}@homebase\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z\r\nSUMMARY:${icsE(title)}\r\n${st}\r\n${en}\r\n${o.place?'LOCATION:'+icsE(o.place)+'\r\n':''}${extra||''}${alarm(o.remind,o.kind,o.start)}END:VEVENT\r\n`}
 async function saveIcs(name,body){if(!dl)return toast('Saving files isn’t available here — open the page in Safari.');try{await dl.save({filename:name.replace(/[^\w .-]/g,'').slice(0,60)+'.ics',data:'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Home Base//EN\r\n'+body+'END:VCALENDAR\r\n'});toast('Open the file to add it to your calendar')}catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the calendar file')}}
-async function icsOcc(k){const o=occByK(k),ev=o.ev;if(!ev.recur)return saveIcs(o.title,vev(o.k,o.title,o.date,{...o,remind:ev.remind}));
- const sc=await choose('Add to your calendar',[['Just this one',fmtD(o.date),1],['The whole routine',recurTxt(ev),2]]);if(!sc)return;
+/* a web page can't write to iPhone Calendar by itself, so ask right after a new plan is saved */
+async function calAsk(id){const ev=S.events[id];if(!ev)return;const v=await choose('Saved. Add it to your iPhone calendar?',[['Add to my calendar',ev.title+' · '+(ev.recur?recurTxt(ev):fmtD(ev.date)),1],['Not now','You can do it later from the plan',2]]);if(v!==1||!S.events[id])return;
+ let d=ev.date;if(ev.recur){d=ev.recur.start;while(!ev.recur.days.includes(dow(d)))d=addD(d,1)}icsOcc(id+'~'+d,true)}
+async function icsOcc(k,whole){const o=occByK(k),ev=o.ev;if(!ev.recur)return saveIcs(o.title,vev(o.k,o.title,o.date,{...o,remind:ev.remind}));
+ const sc=whole?2:await choose('Add to your calendar',[['Just this one',fmtD(o.date),1],['The whole routine',recurTxt(ev),2]]);if(!sc)return;
  if(sc===1)return saveIcs(o.title,vev(o.k,o.title,o.date,{...o,remind:ev.remind}));
  const BY=['SU','MO','TU','WE','TH','FR','SA'],r=ev.recur;let first=r.start;while(!r.days.includes(dow(first)))first=addD(first,1);
  const ex=[...(ev.skips||[]),...Object.values(S.occ).filter(x=>x.ev===o.id&&(x.skip||x.date&&x.date!==x.orig)).map(x=>x.orig)];
@@ -1325,7 +1365,7 @@ function parseFamilyVoice(raw){const t=(raw||'').toLowerCase().trim();if(!t)retu
 function sayIt(){const s2=openSheet({html:shd('Say it')+`<form data-form="say"><textarea class="in1" name="t" rows="3" placeholder="“Left side 12 minutes”, “wet diaper”, “bottle 3 ounces”, “add milk to the grocery list”, “dentist Friday 3pm”" data-say="1"></textarea><div class="muted" id="sayp" style="min-height:22px;margin:8px 4px">On iPhone, tap the microphone on the keyboard and talk.</div><div class="chips"><button class="pill t">Log it</button>${dict?`<button type="button" class="pill o" data-act="mic">Use mic</button>`:''}</div></form>`,mount:sb=>setTimeout(()=>sb.querySelector('textarea').focus(),60)})}
 function runVoice(v){if(!v)return toast('Didn’t catch that — try “wet diaper” or “left side 10 minutes”');
  if(v.kind==='blog'){bput(nid(),{kid:v.kid,...v.e})}else if(v.kind==='side')bAct('side',v.kid,0,v.v);else if(v.kind==='start')bAct('start',v.kid,0,v.v);else if(v.kind==='stop')bAct('stop',v.kid,0,v.v);else if(v.kind==='gro')addGro(v.items);else if(v.kind==='ask'){put('tasks',nid(),{t:v.t,owner:v.to,due:today(),done:false,ask:true,askBy:me,created:Date.now(),by:me,remind:''});logIt('asked '+nmx(v.to)+': '+v.t)}
- else if(v.kind==='nl'){const r=v.r;if(r.type==='gro')addGro(r.items);else if(r.type==='task')put('tasks',nid(),{t:r.t,owner:r.owner,due:r.due,done:false,remind:'',created:Date.now(),by:me});else{const ev={title:r.title,who:r.who,owner:r.owner,solo:false,kind:r.kind,start:r.start,end:r.end,label:r.label,place:'',cat:'other',remind:'',optional:r.optional,prep:[],detail:'',by:me,created:Date.now(),upd:Date.now()};if(r.recur)ev.recur={days:r.recur,start:r.date,until:'',every:1};else ev.date=r.date;put('events',nid(),ev)}}
+ else if(v.kind==='nl'){const r=v.r;if(r.type==='gro')addGro(r.items);else if(r.type==='task')put('tasks',nid(),{t:r.t,owner:r.owner,due:r.due,done:false,remind:'',created:Date.now(),by:me});else{const ev={title:r.title,who:r.who,owner:r.owner,solo:false,kind:r.kind,start:r.start,end:r.end,label:r.label,place:'',cat:'other',remind:'',optional:r.optional,prep:[],detail:'',by:me,created:Date.now(),upd:Date.now()};if(r.recur)ev.recur={days:r.recur,start:r.date,until:'',every:1};else ev.date=r.date;const id=nid();put('events',id,ev);setTimeout(()=>calAsk(id),0)}}
  toast(v.say.replace(/^Event: |^Task: /,'')+' — saved')}
 
 /* ---------- copy Home Base into a Google calendar ---------- */
@@ -1447,6 +1487,7 @@ async function act(a,e){const d=a.dataset,k=d.k;let o;
  case'add':{const sh=openSheet({html:shd('Add')+`<form class="qadd" data-form="nl" style="margin:0"><input name="q" placeholder="Type it: swim Tue 4pm, Elena" autocomplete="off" data-nl="1" aria-label="Type what to add"><button class="pill t">Add</button></form><button class="chip" data-act="say" style="margin-top:8px">Say it instead</button><div class="muted" id="nlp" style="min-height:22px;margin:6px 6px 8px">Try “dentist Fri 3pm”, “every Mon swim 4-4:45”, “call PRC tomorrow” or “buy milk, eggs”.</div><div class="big2"><button class="bigb" data-act="newev"><i style="background:var(--tom)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i><span>Event<small>Class, appointment, routine, plan</small></span></button><button class="bigb" data-act="newnote"><i style="background:#d6457a"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></i><span>Note<small>Jot it now, sort it later</small></span></button><button class="bigb" data-act="newtask"><i style="background:#3aa676"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></i><span>Task<small>Errand, prep or follow-up</small></span></button><button class="bigb" data-act="newgro"><i style="background:#C99532"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 9h-11z"/><path d="M9 7l3-4 3 4"/></svg></i><span>Grocery item<small>Goes on the shared list</small></span></button><button class="bigb" data-act="tab" data-tab="baby"><i style="background:#6C8C73"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/></svg></i><span>Baby log<small>Feed, diaper, sleep and more</small></span></button></div>`});break}
  case'newev':if(stack.length&&!d.d)closeSheet();evForm(null,null,d.d?{date:d.d}:null);break;
  case'newnote':closeSheet();newNote([]);break;
+ case'newtodo':newNote([],true,{title:'To-do list'});stack[stack.length-1]?.el.querySelector('.saytx')?.focus();break;
  case'newtask':closeSheet();taskForm(null);break;
  case'newgro':closeSheet();lseg='gro';tab='tasks';render();setTimeout(()=>$('[data-form=gadd] input')?.focus(),50);break;
  case'occ':k.startsWith('x:')?extSheet(k):occSheet(k);break;
@@ -1602,7 +1643,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const fm=e.targe
   if(r.type==='gro'){const n=addGro(r.items);toast(n+' added to groceries','Open',()=>{lseg='gro';tab='tasks';render()});break}
   if(r.type==='task'){const id=nid();put('tasks',id,{t:r.t,owner:r.owner,due:r.due,done:false,remind:'',created:Date.now(),by:me});logIt('added task “'+r.t+'”');toast('Task added','Edit',()=>taskForm(id));break}
   const id=nid(),ev={title:r.title,who:r.who,owner:r.owner,solo:false,kind:r.kind,start:r.start,end:r.end,label:r.label,place:'',cat:'other',remind:'',optional:r.optional,prep:[],detail:'',by:me,created:Date.now(),upd:Date.now()};
-  if(r.recur)ev.recur={days:r.recur,start:r.date,until:'',every:1};else ev.date=r.date;put('events',id,ev);logIt('added '+r.title+' ('+(r.recur?recurTxt(ev):fmtD(r.date))+')');toast('Added to '+(r.recur?recurTxt(ev):relD(r.date)),'Open',()=>occSheet(id+'~'+(r.recur?occs(r.date,addD(r.date,13)).find(o=>o.id===id)?.orig||r.date:r.date)));break}
+  if(r.recur)ev.recur={days:r.recur,start:r.date,until:'',every:1};else ev.date=r.date;put('events',id,ev);logIt('added '+r.title+' ('+(r.recur?recurTxt(ev):fmtD(r.date))+')');calAsk(id);break}
  case'gadd':{const v=(f.get('t')||'').trim();if(!v)return;addGro(splitItems(v));fm.reset();fm.querySelector('input').focus();break}
  case'gedit':{const g=S.gro[fm.dataset.id];put('gro',fm.dataset.id,{...g,t:f.get('t').trim()||g.t,q:f.get('q')||'',cat:f.get('cat')});closeSheet();break}
  case'gwatch':put('gro','_cfg',{watch:String(f.get('w')||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,40)});closeSheet();break;
@@ -1818,7 +1859,7 @@ const HOST=(()=>{try{return window.parent!==window&&window.parent.FB&&window.par
 const FBX=HOST?HOST.FB:null,F40=HOST?HOST.F40:null,ROOT='family/main/',DEMO=!!(FBX&&FBX.demo);
 let serverReady=false,lastHelp='',loaded={},renderT=null,unsubs=[];
 const DQ='f40-family-unsent-v1',pause=ms=>new Promise(r=>setTimeout(r,ms)),clean=v=>(HOST||window).JSON.parse(JSON.stringify(v)); // built by the helper page's own JSON: Firebase refuses objects made inside this frame
-function sharedDownload({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200);return Promise.resolve()}
+function sharedDownload({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:/\.ics$/.test(filename)?'text/calendar;charset=utf-8':'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);return Promise.resolve()}
 dl={save:sharedDownload};
 async function api(){return{ok:false,status:0,data:{}}}
 function saveDirty(){try{localStorage.setItem(DQ,JSON.stringify([...dirty.values()]))}catch(e){}}
