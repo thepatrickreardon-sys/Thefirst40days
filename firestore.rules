@@ -42,6 +42,13 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 60;
     }
 
+    // Family (the private household side): plans, tasks, notes, baby logs, meals, check-ins.
+    // Only Elena, Patrick and managers they add. Helpers and anyone with the link get nothing.
+    match /family/{household}/{collection}/{id} {
+      allow read, write: if isAdmin()
+        && collection in ['people','events','occ','notes','tasks','log','ext','blog','gro','meals','misc','ms'];
+    }
+
     // Extra people who can manage the app.
     match /admins/{e} { allow read: if true; allow write: if isAdmin(); }
   }
