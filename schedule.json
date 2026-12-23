@@ -205,6 +205,16 @@
    "who": "Patrick"
   },
   {
+   "id": "vux12rp7zg0",
+   "kind": "help",
+   "date": "2026-12-24",
+   "start": "08:30",
+   "dur": 360,
+   "cat": "talulah",
+   "label": "Time with Talulah",
+   "who": "Abuela"
+  },
+  {
    "id": "6y80j2so5iy",
    "kind": "help",
    "date": "2026-12-25",
@@ -245,5 +255,5 @@
    "who": "Lauren"
   }
  ],
- "updated": "2026-12-23T16:41:06Z"
+ "updated": "2026-12-23T21:37:35Z"
 }
