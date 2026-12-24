@@ -28,11 +28,12 @@ def coll(name):
         if not token:
             return out
 
-try:
-    settings = {k: val(x) for k, x in get("settings/main").get("fields", {}).items()}
-except Exception:
-    settings = {}
-needs = [{"id": d["id"], **d["data"]} for d in coll("needs")]
-people = coll("people")
-json.dump({"settings": settings, "needs": needs, "people": people}, open(sys.argv[1], "w"))
-print(f"{len(needs)} requests, {len(people)} helpers")
+if __name__ == "__main__":
+    try:
+        settings = {k: val(x) for k, x in get("settings/main").get("fields", {}).items()}
+    except Exception:
+        settings = {}
+    needs = [{"id": d["id"], **d["data"]} for d in coll("needs")]
+    people = coll("people")
+    json.dump({"settings": settings, "needs": needs, "people": people}, open(sys.argv[1], "w"))
+    print(f"{len(needs)} requests, {len(people)} helpers")

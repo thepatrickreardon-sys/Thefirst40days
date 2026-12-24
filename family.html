@@ -606,6 +606,7 @@ function vToday(){const t=today(),d=pd(t);head(fmtD(t),'Family');
   ${nn.slice(0,2).map(([id,n])=>`<button class="pill g" data-act="note" data-id="${esc(id)}">${esc(nTitle(n)).slice(0,24)}</button>`).join('')}
   <button class="pill g" data-act="occ" data-k="${esc(next.k)}">Details</button></div></section>`}
 
+ if(calFeed()&&!calOn())h+=ban('list','sky','<b>Put Family plans on your iPhone</b><small>Connect once, then it updates itself</small>','data-act="tab" data-tab="house"');
  const lv=leaveInfo();if(lv&&lv.on)h+=ban('spark','sage',`<b>Leave · day ${lv.day} of ${lv.total}</b><small>${lv.left} day${lv.left===1?'':'s'} left</small>`,'data-act="tab" data-tab="leave"');
  if(new Date().getDay()===0)h+=ban('chart','rose','<b>Your week in review</b><small>Who handled what, sleep and feeds</small>','data-act="tab" data-tab="recap"');
  h+=`<form class="quick" data-form="qnote"><textarea name="q" rows="1" placeholder="Quick note…" data-keep="1" aria-label="Quick note"></textarea><button class="pill t">Save</button></form>`;
@@ -684,10 +685,10 @@ function vHouse(){head('Household','Settings');const meP=me&&P(me);
  ${shareBox()}
  <div class="sec"><h2>Look</h2></div><div class="seg">${[['light','Light'],['dark','Dark'],['auto','Match phone']].map(([k,l])=>`<button data-act="look" data-v="${k}" aria-pressed="${look===k}">${l}</button>`).join('')}</div>
  <label class="chk" style="margin-top:8px"><input type="checkbox" data-act2="nightauto" ${nightAuto==='on'?'checked':''} style="width:22px;height:22px"> Open in night mode automatically, 9pm–6am</label>
- <div class="sec"><h2>In your Calendar app</h2></div>${gsBox()}
+ <div class="sec"><h2>In your Calendar app</h2></div>${calFeedBox()}${gsBox()}
  <div class="sec"><h2>Calendars</h2>${mcpApi?'<button class="lnk" data-act="calpick">Choose</button>':''}</div>${calBox()}
  <div class="sec"><h2>Schedule</h2></div>${ban('list','honey','<b>Paste a routine</b><small>And review anything flagged</small>','data-act="tab" data-tab="setup"')}
- <div class="sec"><h2>Reminders</h2></div><p class="muted">Pick a reminder on any event or task, then tap “Add to my calendar” in it. Your phone’s calendar fires the alert. Sync status: ${mode==='live'?'shared household database':mode==='local'?'saved on this phone only (open the shared link while signed in to sync)':'connecting…'}.</p>`}
+ <div class="sec"><h2>Reminders</h2></div><p class="muted">Pick a reminder on any event or task and your phone’s calendar fires the alert. If alerts don’t show, turn off Remove Alarms for the Family calendar in your iPhone’s Calendar settings. Sync status: ${mode==='live'?'shared household database':mode==='local'?'saved on this phone only (open the shared link while signed in to sync)':'connecting…'}.</p>`}
 
 /* ---------- setup: paste & review ---------- */
 let parsed=null;
@@ -883,7 +884,13 @@ function vev(uidv,title,date,o,extra){const all=o.kind==='allday'||!o.start;cons
  return`BEGIN:VEVENT\r\nUID:${uidv}@homebase\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z\r\nSUMMARY:${icsE(title)}\r\n${st}\r\n${en}\r\n${o.place?'LOCATION:'+icsE(o.place)+'\r\n':''}${extra||''}${alarm(o.remind,o.kind,o.start)}END:VEVENT\r\n`}
 async function saveIcs(name,body){if(!dl)return toast('Saving files isn’t available here — open the page in Safari.');try{await dl.save({filename:name.replace(/[^\w .-]/g,'').slice(0,60)+'.ics',data:'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Home Base//EN\r\n'+body+'END:VCALENDAR\r\n'});toast('Open the file to add it to your calendar')}catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the calendar file')}}
 /* a web page can't write to iPhone Calendar by itself, so ask right after a new plan is saved */
-async function calAsk(id){const ev=S.events[id];if(!ev)return;const v=await choose('Saved. Add it to your iPhone calendar?',[['Add to my calendar',ev.title+' · '+(ev.recur?recurTxt(ev):fmtD(ev.date)),1],['Not now','You can do it later from the plan',2]]);if(v!==1||!S.events[id])return;
+const calFeed=()=>{const f=S.misc.calfeed;return f&&/^https:\/\/[^"'<>\s]+\.ics$/.test(f.url||'')?f:null};
+const calOn=()=>{try{return localStorage.getItem('f40-famcal')||''}catch(e){return''}},setCalOn=v=>{try{localStorage.setItem('f40-famcal',v)}catch(e){}};
+/* one private link per household; each phone subscribes once and then updates itself */
+function calFeedBox(){const f=calFeed();
+ if(!f)return'<div class="box"><b>Automatic iPhone calendar</b><p class="muted" style="margin:4px 0 0">Not switched on yet. Until it is, use “Add to my calendar” on a plan.</p></div>';
+ return`<div class="box"><b>${calOn()==='yes'?'✓ This phone is connected':'See every Family plan on your iPhone'}</b><p class="muted" style="margin:4px 0 10px">${calOn()==='yes'?'New, changed and deleted plans show up in your Calendar app on their own, usually within an hour or two.':'Tap Connect, then Subscribe. After that, plans and dated to-dos show up in your Calendar app on their own. Do this once on each phone.'}</p><div class="chips"><a class="pill t" style="text-decoration:none;display:inline-flex;align-items:center" target="_top" data-act="calsub" href="${esc(f.url.replace(/^https:/,'webcal:'))}">${calOn()==='yes'?'Connect again':'Connect my calendar'}</a><button class="pill o" data-act="calcopy">Copy link</button></div><p class="muted" style="margin:10px 0 0">Keep this link between the two of you. Anyone who has it can see your plans.</p></div>`}
+async function calAsk(id){const ev=S.events[id];if(!ev)return;if(calFeed()){if(calOn())return;const go=await choose('Saved. Want Family plans on your iPhone calendar?',[['Yes, set it up','Connect once and every plan shows up on its own',1],['No thanks','It’s in Settings if you change your mind',2]]);if(go===1){tab='house';render();window.scrollTo(0,0)}else if(go===2)setCalOn('no');return}const v=await choose('Saved. Add it to your iPhone calendar?',[['Add to my calendar',ev.title+' · '+(ev.recur?recurTxt(ev):fmtD(ev.date)),1],['Not now','You can do it later from the plan',2]]);if(v!==1||!S.events[id])return;
  let d=ev.date;if(ev.recur){d=ev.recur.start;while(!ev.recur.days.includes(dow(d)))d=addD(d,1)}icsOcc(id+'~'+d,true)}
 async function icsOcc(k,whole){const o=occByK(k),ev=o.ev;if(!ev.recur)return saveIcs(o.title,vev(o.k,o.title,o.date,{...o,remind:ev.remind}));
  const sc=whole?2:await choose('Add to your calendar',[['Just this one',fmtD(o.date),1],['The whole routine',recurTxt(ev),2]]);if(!sc)return;
@@ -1528,6 +1535,8 @@ async function act(a,e){const d=a.dataset,k=d.k;let o;
  case'askack':{const x=S.tasks[d.id];put('tasks',d.id,{...x,ack:true,ackAt:Date.now()});logIt('is on “'+x.t+'”');toast('Elena will see you’re on it'.replace('Elena',nmx(x.askBy)));break}
  case'nightexit':try{localStorage.setItem('homebase-night-exit',String(Date.now()))}catch(e){}tab='today';render();break;
  case'gson':gsSetup();break;
+ case'calsub':{const f=calFeed();if(!f)break;try{top.location.href=f.url.replace(/^https:/,'webcal:')}catch(e){location.href=f.url.replace(/^https:/,'webcal:')}}setCalOn('yes');setTimeout(render,1500);break;
+ case'calcopy':{const f=calFeed();if(f)navigator.clipboard.writeText(f.url).then(()=>toast('Link copied'),()=>toast('Couldn’t copy it here'));break}
  case'gsnow':gsMsg='Copying…';render();gsRun();break;
  case'naon':naSet({on:true,lead:(naCfg()||{}).lead||20});toast('Nap alerts on');break;case'naoff':naSet({on:false});toast('Nap alerts off — upcoming ones get removed');break;case'nalead':naSet({lead:+d.v});break;
  case'gsoff':put('misc','gsync',{...gsCfg(),on:false});toast('Stopped copying. Events already copied stay in that calendar.');break;
