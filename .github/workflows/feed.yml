@@ -1,8 +1,11 @@
 name: Update calendar feed
 on:
   schedule:
-    - cron: "17,47 * * * *"   # every 30 minutes
+    - cron: "17,47 * * * *"   # backup only: GitHub often runs this hours late. A timer in Patrick's Google account starts it every 10 minutes
   workflow_dispatch:
+concurrency:
+  group: calendar-feed   # one update at a time
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -17,7 +20,7 @@ jobs:
           git config user.name "First 40 Days bot"
           git config user.email "actions@users.noreply.github.com"
           git add feed
-          git diff --cached --quiet || (git commit -m "Update calendar feed" && git push)
+          git diff --cached --quiet || (git commit -m "Update calendar feed" && git pull -q --rebase && git push)
       - name: Private Family calendar
         env:
           FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
