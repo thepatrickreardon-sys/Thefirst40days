@@ -444,6 +444,8 @@ a,.linkbtn,.prep-opt .go,.other-ways summary{color:var(--rose)}
 #familyWrap[hidden]{display:none}
 #familyFrame{display:block;width:100%;height:100%;border:0}
 nav.tabs button{min-width:0}
+@media(max-width:640px){.mcal .pill.open{justify-content:center}.mcal .pill.open .pe{display:inline}.mcal .pill.open .pt{display:none}}
+@media(max-width:360px){.wrap{padding-left:12px;padding-right:12px}.cov{grid-template-columns:repeat(7,1fr)}.sec-h,.day-h{flex-wrap:wrap}.seg button{padding:6px 10px}.btn.sm{padding-left:10px;padding-right:10px}nav.tabs button span{font-size:8px;letter-spacing:.02em}}
 </style>
 </head>
 <body>
@@ -606,7 +608,9 @@ const claimsFor=n=>allItems().filter(i=>i.needId===n.id);
 const isOpen=n=>claimsFor(n).length<(+n.spots||1);
 const mealSlots=()=>{const m=S.settings.meals;if(!m.enabled)return[];const ev=+m.every||1;const types=(m.types&&m.types.length?m.types:["dinner"]);
   return days().flatMap((d,i)=>i%ev===0?types.map(t=>({date:d,type:t})):[])};
-const mealFor=(d,t)=>allItems().find(i=>i.kind==="meal"&&i.date===d&&i.mealType===t);
+const mealsFor=(d,t)=>allItems().filter(i=>i.kind==="meal"&&i.date===d&&i.mealType===t).sort((a,b)=>(a.at||0)-(b.at||0));
+const mealFor=(d,t)=>mealsFor(d,t)[0];
+const twoMeals=n=>n>1?`<div class="note alert mt"><h4>${n} meals this time</h4><p>More than one person signed up at the same moment. One of them could pick another day, or freeze it for later.</p></div>`:"";
 function nameOf(u){if(u===S.me.id)return"You";return (S.people[u]&&S.people[u].name)||(S.profiles[u]&&S.profiles[u].name)||"A helper"}
 const mom="Elena";
 
@@ -678,7 +682,7 @@ function makeZip(name,text){
   const end=new DataView(new ArrayBuffer(22));[[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,cdSize,4],[16,cdOff,4],[20,0,2]].forEach(([o,v,l])=>l===4?end.setUint32(o,v,true):end.setUint16(o,v,true));
   return new Blob([lh,fn,data,ch,fn,end],{type:"application/zip"});
 }
-const icsEsc=t=>String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+const icsEsc=t=>String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
 function fold(line){const out=[];let cur="",bytes=0;for(const ch of line){const b=new TextEncoder().encode(ch).length;if(bytes+b>73){out.push(cur);cur=" "+ch;bytes=1+b}else{cur+=ch;bytes+=b}}out.push(cur);return out.join("\r\n")}
 const VTZ=["BEGIN:VTIMEZONE","TZID:America/New_York","BEGIN:DAYLIGHT","TZOFFSETFROM:-0500","TZOFFSETTO:-0400","TZNAME:EDT","DTSTART:19700308T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU","END:DAYLIGHT","BEGIN:STANDARD","TZOFFSETFROM:-0400","TZOFFSETTO:-0500","TZNAME:EST","DTSTART:19701101T020000","RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU","END:STANDARD","END:VTIMEZONE"];
 function vevent(uidv,title,date,start,dur,details,loc){
@@ -792,6 +796,7 @@ function renderBanners(){
   let h="";
   if(!S.live)h+=`<div class="banner warn"><span>⏳</span><div>Connecting to the family schedule…</div></div>`;
   if(S.stale)h+=`<div class="banner warn"><span>⏳</span><div>Having trouble reaching the shared schedule — ${gotAll()?"what you see may be out of date":"sign-ups are paused until it loads"}.</div></div>`;
+  if(S.isAdmin&&S.live&&S.got.s&&!S.settings.startDate)h+=`<div class="banner warn"><span>📅</span><div><b>The baby's arrival date isn't set</b>, so Day 1 moves forward every day. Only you two see this. <button class="linkbtn" data-act="setdate">Add the date</button></div></div>`;
   $("#banners").innerHTML=h;
 }
 function daySelect(name,sel){const opts=upcomingDays();if(sel&&!opts.includes(sel))sel=opts[0];
@@ -1000,8 +1005,8 @@ function mealMenu(d){
   const sl=mealSlots().filter(x=>x.date===d);
   let h=`<div class="dm-h"><div class="day-n"><small>DAY</small><b>${dayNum(d)}</b></div><div><h3>${fmtDate(d,{weekday:"long",month:"short",day:"numeric"})}</h3><p>${d===today()?"Today · ":""}Meal train</p></div><button class="x" data-act="closepop" aria-label="Close">×</button></div>`;
   if(!sl.length)return h+`<div class="empty">No meal needed this day — Elena has the meal train set to every ${+S.settings.meals.every===2?"other":"third"} day.</div>`;
-  h+=sl.map(x=>{const it=mealFor(x.date,x.type);
-    if(it)return`<div class="dm-line"><span>${MEAL.icon}</span><span><b>${esc(nameOf(it.uid))}</b> · ${esc(it.dish||MEALTYPES[x.type])}${it.note?`<br><span class="small muted">${esc(it.note)}</span>`:""}</span><span class="tm">${MEALTYPES[x.type]} ~${fmtTime(it.start||"17:00")}</span></div>`;
+  h+=sl.map(x=>{const its=mealsFor(x.date,x.type);
+    if(its.length)return its.map(it=>`<div class="dm-line"><span>${MEAL.icon}</span><span><b>${esc(nameOf(it.uid))}</b> · ${esc(it.dish||MEALTYPES[x.type])}${it.note?`<br><span class="small muted">${esc(it.note)}</span>`:""}</span><span class="tm">${MEALTYPES[x.type]} ~${fmtTime(it.start||"17:00")}</span></div>`).join("")+twoMeals(its.length);
     return`<div class="dm-open"><span style="font-size:20px">${MEAL.icon}</span><div class="tx"><b>${MEALTYPES[x.type]} needed</b><span>${esc(S.settings.meals.dropoff||"")}</span></div><button class="btn primary sm" data-act="meal" data-date="${d}" data-type="${x.type}">Bring it</button></div>`}).join("");
   const m=S.settings.meals;
   if(m.allergies)h+=`<div class="note alert mt"><h4>⚠️ Allergies</h4><p>${esc(m.allergies)}</p></div>`;
@@ -1020,9 +1025,9 @@ function mealsView(){
   const seg=`<div class="seg"><button class="${S.mview==="cal"?"on":""}" data-act="mview" data-v="cal">Calendar</button><button class="${S.mview==="list"?"on":""}" data-act="mview" data-v="list">List</button></div>`;
   if(S.mview==="cal")return h+`<section><div class="sec-h"><h2>Pick a day</h2>${seg}</div>${mealGrid()}</section>`;
   h+=`<section><div class="sec-h"><h2>Pick a day</h2>${seg}</div>${slots.some(s=>s.date<t)?`<div style="margin:-4px 2px 10px"><button class="linkbtn" data-act="pastmeals">${S.showPastMeals?"Hide past":"Show past"}</button></div>`:""}<div class="stack">`;
-  for(const s of shown){const it=mealFor(s.date,s.type);const n=dayNum(s.date);
+  for(const s of shown){const its=mealsFor(s.date,s.type),n=dayNum(s.date);
     const lead=`<div class="day-n" style="margin-right:2px"><small>DAY</small><b>${n}</b></div>`;
-    if(it)h+=`<div class="row">${lead}<div class="rb"><div class="rt">${esc(it.dish||"A homemade meal")}</div><div class="rm">${fmtDate(s.date)} · ${MEALTYPES[s.type]} · ${it.uid===S.me.id?'<span class="you">You</span>':`<span class="who">${esc(nameOf(it.uid))}</span>`} · ~${fmtTime(it.start||"17:00")}</div>${it.note?`<div class="rn">${esc(it.note)}</div>`:""}</div><div class="ra"><span class="badge ok">Covered</span></div></div>`;
+    if(its.length)for(const it of its)h+=`<div class="row">${lead}<div class="rb"><div class="rt">${esc(it.dish||"A homemade meal")}</div><div class="rm">${fmtDate(s.date)} · ${MEALTYPES[s.type]} · ${it.uid===S.me.id?'<span class="you">You</span>':`<span class="who">${esc(nameOf(it.uid))}</span>`} · ~${fmtTime(it.start||"17:00")}</div>${it.note?`<div class="rn">${esc(it.note)}</div>`:""}</div><div class="ra"><span class="badge ok">${its.length>1?"Two meals":"Covered"}</span></div></div>`;
     else h+=`<div class="row open">${lead}<div class="rb"><div class="rt">${MEALTYPES[s.type]} needed</div><div class="rm">${fmtDate(s.date,{weekday:"long",month:"short",day:"numeric"})}${s.date===t?" · Today":""}</div></div><div class="ra"><button class="btn soft sm" data-act="meal" data-date="${s.date}" data-type="${s.type}">Bring it</button></div></div>`}
   if(!shown.length)h+=`<div class="empty">No meal days left — the 40 days are complete.</div>`;
   return h+`</div></section>`}
@@ -1045,7 +1050,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Dec 24 · v18";
+const APP_VER="Dec 24 · v19";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1161,8 +1166,25 @@ function render(){
   if(S.live&&!(S.loaded.s&&S.loaded.n&&S.loaded.p)&&!S.stale){$("#main").innerHTML=`<div class="loading"><div class="spin"></div>Gathering the schedule…</div>`;return}
   if(S.live&&S.loaded.p)checkFeed();
   const v={home:homeView,schedule:scheduleView,meals:mealsView,mine:mineView,elena:elenaView}[S.tab]||homeView;
-  $("#main").innerHTML=v();
+  keepTyping($("#main"),()=>{$("#main").innerHTML=v()});
 }
+// The page redraws whenever anyone signs up. Carry over anything half-typed, the cursor, and a "Saving…" button.
+function keepTyping(root,draw){
+  const key=el=>el.form&&el.form.dataset.form&&el.name?el.form.dataset.form+"|"+el.name+(el.type==="radio"||el.type==="checkbox"?"|"+el.value:""):"";
+  const tick=el=>el.type==="radio"||el.type==="checkbox";
+  const changed=el=>tick(el)?el.checked!==el.defaultChecked:el.tagName==="SELECT"?[...el.options].some((o,i)=>o.selected!==(o.defaultSelected||(i===0&&![...el.options].some(x=>x.defaultSelected)))):el.value!==el.defaultValue;
+  const fields=()=>[...root.querySelectorAll("input,select,textarea")].filter(key);
+  const old=new Map(fields().filter(changed).map(el=>[key(el),tick(el)?el.checked:el.value]));
+  const a=document.activeElement,ak=a&&root.contains(a)&&a.form?key(a):"";let sel=null;try{if(ak)sel=[a.selectionStart,a.selectionEnd]}catch(_){}
+  const busy=[...root.querySelectorAll('form [type="submit"]:disabled')].map(b=>[b.form.dataset.form,b.textContent]);
+  const open=[...root.querySelectorAll("details[open]>summary")].map(x=>x.textContent);
+  draw();
+  for(const el of fields()){const k=key(el);if(old.has(k)){if(tick(el))el.checked=old.get(k);else el.value=old.get(k)}}
+  for(const x of root.querySelectorAll("details>summary"))if(open.includes(x.textContent))x.parentNode.open=true;
+  for(const[k,t]of busy){const b=root.querySelector(`form[data-form="${k}"] [type="submit"]`);if(b){b.disabled=true;b.textContent=t}}
+  if(ak){const el=fields().find(x=>key(x)===ak);if(el){el.focus({preventScroll:true});try{if(sel&&sel[0]!==null)el.setSelectionRange(sel[0],sel[1])}catch(_){}}}
+}
+const clearForm=k=>document.querySelectorAll(`form[data-form="${k}"]`).forEach(f=>f.reset());
 
 /* ---------- sheets ---------- */
 function helpSheet(date,cat){
@@ -1239,6 +1261,7 @@ document.addEventListener("click",async e=>{
   if(act==="signout"){await FB.auth.signOut();toast("Signed out");return}
   if(act==="rmadmin"){try{await S.db.doc("admins/"+a.dataset.email).delete();toast("Removed")}catch(e){handleErr(e)}return}
   if(act==="tab"){closeSheet();if(a.dataset.tab==="family"){openFamily();return}S.tab=a.dataset.tab;render();window.scrollTo({top:0,behavior:"smooth"});return}
+  if(act==="setdate"){S.tab="elena";render();const i=document.querySelector('form[data-form="settings"] [name="startDate"]');if(i){i.scrollIntoView({behavior:"smooth",block:"center"});i.focus({preventScroll:true})}return}
   if(act==="help")return helpSheet(a.dataset.date,a.dataset.cat);
   if(act==="prep")return prepSheet(a.dataset.k,a.dataset.o,a.dataset.free==="1");
   if(act==="prepjump"){const el=document.getElementById("prep-"+a.dataset.k);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});return}
@@ -1290,6 +1313,7 @@ document.addEventListener("submit",async e=>{
   if(kind==="help"||kind==="claim"){const x=formItem(f),cl=x?formWarn(f,x):null;
     if(cl&&cl.length&&!(f.okclash&&f.okclash.checked)){const b=f.querySelector(".clashbox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});toast("Talulah is already booked then — pick another time, or tick “Book it anyway”",4200);return}}
   if(["help","claim","prep","meal","profile","settings","meals","need"].includes(kind)&&!guardWrite())return;
+  if(kind==="settings"&&f.born.checked&&!f.startDate.value){f.startDate.classList.add("err");f.startDate.scrollIntoView({behavior:"smooth",block:"center"});toast("Add the baby’s birthday too, so Day 1 is right",3500);return}
   const fd=new FormData(f);const btn=f.querySelector('[type="submit"]');let label="";if(btn){btn.disabled=true;label=btn.textContent;btn.textContent="Saving…"}
   try{
     if(kind==="pastelink"){const l=String(fd.get("link")||"").trim();closeSheet();try{const ok=await FB.auth.finishLink(askEmail,l);if(!ok){toast("That doesn't look like the sign-in link — copy it from the email again.");return}await onUser(FB.auth.current());toast("You're signed in 💛");render()}catch(e){console.warn(e);toast("That link didn't work — it may have expired. Send a new one.")}return}
@@ -1298,9 +1322,9 @@ document.addEventListener("submit",async e=>{
         if(r.created&&OWNER_EMAILS.concat(S.admins).includes(em.toLowerCase())){try{await FB.auth.verify()}catch(_){}}
         toast(r.created?"Account made — you're all set 💛":"You're signed in 💛",3500);render()}
       catch(e){toast(authMsg(e),5000)}return}
-    if(kind==="setpw"){try{await FB.auth.setPassword(String(fd.get("pw")||""));f.reset();toast("Password saved — use it to sign in anywhere")}catch(e){toast(authMsg(e),5000)}return}
+    if(kind==="setpw"){try{await FB.auth.setPassword(String(fd.get("pw")||""));clearForm("setpw");toast("Password saved — use it to sign in anywhere")}catch(e){toast(authMsg(e),5000)}return}
     if(kind==="sendlink"){const em=String(fd.get("email")||"").trim();await FB.auth.sendLink(em);openSheet(sheetHead("Check your email 📬",`We sent a sign-in link to <b>${esc(em)}</b>.`)+`<p class="muted">If you're in Safari, just tap the link in the email. If you're using the Home Screen icon, press and hold the link in the email, tap <b>Copy Link</b>, then come back here and tap <b>Paste link</b> under My Shifts. Not there in a minute? Check Junk.</p><button class="btn primary block" data-act="pastelink">Paste link</button><button class="btn ghost block" style="margin-top:8px" data-act="close">OK</button>`);return}
-    if(kind==="admin"){const em=String(fd.get("email")||"").trim().toLowerCase();if(!em)return;await S.db.doc("admins/"+em).set({addedAt:Date.now()});f.reset();toast("Added — they'll get Elena's tab after signing in with that email");return}
+    if(kind==="admin"){const em=String(fd.get("email")||"").trim().toLowerCase();if(!em)return;await S.db.doc("admins/"+em).set({addedAt:Date.now()});clearForm("admin");toast("Added — they'll get Elena's tab after signing in with that email");return}
     if(kind==="help"){const item={id:f._iid||(f._iid=uid()),kind:"help",cat:fd.get("cat")||"other",title:String(fd.get("title")||"").trim(),date:fd.get("date"),start:fd.get("start"),dur:+fd.get("dur")||60,note:String(fd.get("note")||"").trim(),at:Date.now()};
       await saveMine(d=>{applyName(d,fd);return addOnce(d,item)});successSheet(item)}
     else if(kind==="prep"){const k=fd.get("k"),c=PREP[k];const ok=String(fd.get("opt")||"");const o=c.opts.find(x=>x.k===ok);
@@ -1312,7 +1336,7 @@ document.addEventListener("submit",async e=>{
       await saveMine(d=>{applyName(d,fd);return addOnce(d,item)});successSheet(item,"Thank you — it's yours!")}
     else if(kind==="meal"){const[date,type]=String(fd.get("slot")).split("|");const ex=mealFor(date,type);if(ex&&ex.uid!==S.me.id){toast("Someone just grabbed that one — pick another day?");return}
       const item={id:f._iid||(f._iid=uid()),kind:"meal",mealType:type,date,start:fd.get("start"),dur:30,dish:String(fd.get("dish")||"").trim(),note:String(fd.get("note")||"").trim(),at:Date.now()};
-      await saveMine(d=>{applyName(d,fd);return addOnce(d,item)});showOnMealTrain(date);successSheet(item,"Dinner is on you — thank you!".replace("Dinner",MEALTYPES[type]))}
+      await saveMine(d=>{applyName(d,fd);return addOnce(d,item)});showOnMealTrain(date);const also=mealsFor(date,type).find(x=>x.uid!==S.me.id);if(also)toast(`${nameOf(also.uid)} just signed up for that meal too. You can cancel and pick another day.`,6000);successSheet(item,"Dinner is on you — thank you!".replace("Dinner",MEALTYPES[type]))}
     else if(kind==="profile"){if(!guardWrite())return;await saveMine(d=>applyName(d,fd));toast("Saved")}
     else if(kind==="settings"){const s=clone(S.settings);["startDate","dueText","babyName","family","welcome","address","visitNotes","talulahNotes"].forEach(k=>s[k]=String(fd.get(k)||"").trim());s.born=fd.has("born");await store.setSettings(s);toast("Saved")}
     else if(kind==="meals"){const s=clone(S.settings);s.meals={enabled:fd.has("enabled"),types:fd.getAll("types"),every:+fd.get("every")||1};["dropoff","household","allergies","loves","avoid","instructions"].forEach(k=>s.meals[k]=String(fd.get(k)||"").trim());if(!s.meals.types.length)s.meals.types=["dinner"];await store.setSettings(s);toast("Meal train saved")}
@@ -1321,8 +1345,8 @@ document.addEventListener("submit",async e=>{
       if(rep!=="once"){ds=[];for(let d=from,i=0;d<=until&&i<40;d=addDays(d,1),i++){const wd=parse(d).getDay();
         if(rep==="daily"||(rep==="alt"&&i%2===0)||(rep==="weekdays"&&wd>0&&wd<6)||(rep==="weekly"&&i%7===0))ds.push(d)}}
       for(const d of ds)await store.setNeed({id:uid(),...base,date:d,at:Date.now()});
-      f.reset();toast(ds.length>1?`Posted ${ds.length} requests`:"Request posted")}
-  }catch(err){if(!(err&&err._shown)){console.warn(err);toast("Something went wrong"+(err&&err.code?" ("+err.code+")":"")+" — please try again.",4500)}}finally{if(btn){btn.disabled=false;if(label)btn.textContent=label}}
+      clearForm("need");toast(ds.length>1?`Posted ${ds.length} requests`:"Request posted")}
+  }catch(err){if(!(err&&err._shown)){console.warn(err);toast("Something went wrong"+(err&&err.code?" ("+err.code+")":"")+" — please try again.",4500)}}finally{for(const b of[btn,...document.querySelectorAll(`form[data-form="${kind}"] [type="submit"]`)])if(b){b.disabled=false;if(label)b.textContent=label}}
 });
 document.addEventListener("change",e=>{const r=e.target;if(r.name==="opt"&&r.dataset.dur){const d=r.form.querySelector(`input[name="dur"][value="${r.dataset.dur}"]`);if(d)d.checked=true}
   if(r.form&&r.name!=="okclash"&&["cat","date","start","dur"].includes(r.name))refreshWarn(r.form)});
@@ -1357,7 +1381,10 @@ async function onUser(u){
   subscribeAdminData();render();
   if(S.isAdmin&&location.hash==="#family")openFamily();
 }
+let shownDay=today();
+function newDay(){if(today()!==shownDay){shownDay=today();render()}}
 function boot(){
+  setInterval(newDay,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)newDay()});
   render();
   const go=()=>{
     const db=FB.db;S.live=true;S.db=db;

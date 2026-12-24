@@ -1,0 +1,20 @@
+# How to use The First 40 Days
+
+## If you're helping
+1. Open the link or scan the QR code.
+2. Tap **Offer help** or **Bring a meal**, pick a day, add your name.
+3. Wait for the yellow heart. That means it's saved.
+4. To cancel, open **My Shifts** on the same phone and tap **Cancel**.
+
+Changed phones? Open **My Shifts** and tap your name to see your sign-ups.
+
+## If you're Elena or Patrick
+1. Sign in under **My Shifts** with your email and password. Two more tabs appear: **Elena** and **Family**.
+2. In **Elena**, set the baby's arrival date so Day 1 is right.
+3. Post what you need under **Ask for help**. Star what matters most.
+4. **Family** is private: plans, lists, notes and the baby log.
+5. Back up now and then: Family, More, Export, **Everything**.
+
+## If something looks wrong
+- "Not saved yet" means the connection dropped. Tap the button again.
+- Old version showing? Close the app fully and open it again. The version is at the bottom of My Shifts.
