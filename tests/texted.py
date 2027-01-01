@@ -9,11 +9,16 @@ h=H(B,admin=True); p=h.p; p.click('[data-tab=elena]'); h.run(100); p.click('#mai
 p.screenshot(path="/tmp/shots/texted-form.jpg",type="jpeg")
 T("First open night is picked",p.input_value('#sheet [name=date]')=='2026-12-24'); T("Taken nights say who",'Aunt Test' in p.inner_text('#sheet [name=date]'))
 p.click('#sheet [type=submit]'); h.run(300); T("Name is needed",not p.evaluate(DUMP) and "who's bringing" in p.inner_text('#toast'))
-p.fill('#sheet [name=pname]','Maria <b>R</b>'); p.select_option('#sheet [name=date]','2026-12-29')
+p.fill('#sheet [name=pname]','Maria <b>R</b>'); p.fill('#sheet [name=tophone]','+1 (516) 555-0100'); p.select_option('#sheet [name=date]','2026-12-29')
 p.evaluate("()=>{const b=document.querySelector('#sheet [type=submit]');b.click();b.click()}"); h.run(600)
 D=p.evaluate(DUMP); T("Double tap saves one meal",len(D)==1 and list(D.values())[0]['items'][0]['date']=='2026-12-29'); T("Parent's own name untouched",not p.evaluate("window.__D['people/adm']"))
 T("Only fields the rules allow",set(list(D.values())[0])=={'name','items','updatedAt'})
 T("Says it's on the calendar","on the calendar" in p.inner_text('#sheet'))
+from urllib.parse import unquote
+u=p.get_attribute('#sheet a[href^="sms:"]','href'); m=unquote(u); print(m)
+T("Text is addressed",u.startswith('sms:+15165550100?&body=')); T("Text has day, allergies and link",all(x in m for x in('Maria <b>R</b>','Tuesday, December 29','dinner','cashews','https://')))
+T("Phone number is never saved",'555' not in p.evaluate("JSON.stringify(window.__D)"))
+p.wait_for_timeout(500); p.screenshot(path="/tmp/shots/texted-send.png")
 print(h.err); h.close()
 # a helper sees it, with no parent buttons
 base={"settings/main":SETT,**ppl(),**D}

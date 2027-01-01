@@ -1008,7 +1008,7 @@ function mealGrid(){
    <div class="cal-grid">${cells}</div>
    <div class="cal-legend"><span><i style="background:var(--honey-s)"></i>Meal coming</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--sage);background:#fff"></i>Open — needs a meal</span>${(+S.settings.meals.every||1)>1?`<span><i style="border:1px dashed var(--line2)"></i>No meal needed</span>`:""}</div></div>`}
 const textedBtn=(d,label)=>S.isAdmin?`<button class="btn soft sm block mt" data-act="mealfor"${d?` data-date="${d}"`:""}>${label||"＋ Add a meal someone texted about"}</button>`:"";
-const mealTools=i=>S.isAdmin?`<br>${isTexted(i.uid)?`<button class="linkbtn" data-act="mealfor" data-uid="${esc(i.uid)}">Change</button> · `:""}<button class="linkbtn" data-act="rmitem" data-id="${esc(i.id)}" data-uid="${esc(i.uid)}">Remove</button>`:"";
+const mealTools=i=>S.isAdmin?`<br>${isTexted(i.uid)?`<button class="linkbtn" data-act="mealfor" data-uid="${esc(i.uid)}">Change</button> · ${i.date>=today()?`<a class="linkbtn" href="${esc(smsLink("",mealText(nameOf(i.uid),i)))}">Text them</a> · `:""}`:""}<button class="linkbtn" data-act="rmitem" data-id="${esc(i.id)}" data-uid="${esc(i.uid)}">Remove</button>`:"";
 function mealMenu(d){
   const sl=mealSlots().filter(x=>x.date===d);
   let h=`<div class="dm-h"><div class="day-n"><small>DAY</small><b>${dayNum(d)}</b></div><div><h3>${fmtDate(d,{weekday:"long",month:"short",day:"numeric"})}</h3><p>${d===today()?"Today · ":""}Meal train</p></div><button class="x" data-act="closepop" aria-label="Close">×</button></div>`;
@@ -1059,7 +1059,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Jan 1 · v22";
+const APP_VER="Jan 1 · v23";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1234,6 +1234,9 @@ function mealSheet(date,type){
    <div class="field"><label class="lbl">Drop-off around</label>${timeSelect("start",dt)}</div>
    <div class="field"><label class="lbl">Ingredients or reheating notes <span class="opt">optional</span></label><textarea name="note" rows="2" maxlength="400" placeholder="Contains dairy · 350° for 20 min"></textarea></div>
    ${nameFields()}<button class="btn primary block" type="submit">Count me in</button></form>`)}
+// Opens Messages with the confirmation already written. It is sent from the parent's own phone, and the number is never saved.
+function mealText(name,i){const m=S.settings.meals;return[`Hi ${name}! You're on our meal calendar for ${MEALTYPES[i.mealType].toLowerCase()} on ${fmtDate(i.date,{weekday:"long",month:"long",day:"numeric"})}, drop-off around ${fmtTime(i.start||"17:00")}${i.dish?` (${i.dish})`:""}. Thank you! 💛`,m.allergies?"Allergies: "+m.allergies:"",m.instructions?"Drop-off: "+m.instructions:"","See the calendar here: "+SITE].filter(Boolean).join("\n\n")}
+const smsLink=(phone,body)=>`sms:${String(phone||"").replace(/(?!^\+)[^\d]/g,"")}?&body=${encodeURIComponent(body)}`;
 const MEALTIME={breakfast:"08:00",lunch:"12:00",dinner:"17:00"};
 function mealForSheet(date,u){
   if(!S.isAdmin||!guardWrite())return;
@@ -1252,6 +1255,7 @@ function mealForSheet(date,u){
    <div class="field"><label class="lbl">Drop-off around</label>${timeSelect("start",it?it.start:MEALTIME[type])}</div></div>
    <div class="field"><label class="lbl">What are they bringing? <span class="opt">optional</span></label><input name="dish" maxlength="80" placeholder="Leave blank if they didn't say" value="${esc(it?it.dish:"")}"></div>
    <div class="field"><label class="lbl">Note <span class="opt">optional · everyone can see it</span></label><textarea name="note" rows="2" maxlength="400">${esc(it?it.note:"")}</textarea></div>
+   <div class="field"><label class="lbl">Their phone <span class="opt">optional · not saved or shown to anyone</span></label><input name="tophone" type="tel" maxlength="30" autocomplete="off" placeholder="To text them a confirmation"></div>
    <button class="btn primary block" type="submit">${it?"Save changes":"Put it on the calendar"}</button></form>`)}
 function successSheet(item,msg){
   openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${msg||"You're on the schedule!"}</h3>
@@ -1372,7 +1376,7 @@ document.addEventListener("submit",async e=>{
       const item={kind:"meal",mealType:fd.get("mealType"),date:fd.get("date"),start:fd.get("start"),dur:30,dish:String(fd.get("dish")||"").trim(),note:String(fd.get("note")||"").trim(),at:Date.now()};
       await store.editPerson(u,d=>{const was=d.items[0];d.name=name;d.items=[{...item,id:was?was.id:u,at:was?was.at:item.at}];return d});
       showOnMealTrain(item.date);
-      openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${edit?"Meal updated":"It's on the calendar!"}</h3><p class="muted">${esc(name)} · ${MEALTYPES[item.mealType]} · ${fmtDate(item.date,{weekday:"long",month:"long",day:"numeric"})}</p><p class="small muted">Everyone who opens the app can see it now.</p><div class="calrow center" style="margin-top:20px"><button class="btn soft" data-act="mealfor">Add another</button><button class="btn ghost" data-act="close">Done</button></div></div>`)}
+      openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${edit?"Meal updated":"It's on the calendar!"}</h3><p class="muted">${esc(name)} · ${MEALTYPES[item.mealType]} · ${fmtDate(item.date,{weekday:"long",month:"long",day:"numeric"})}</p><p class="small muted">Everyone who opens the app can see it now.</p><a class="btn primary block" style="margin-top:20px;white-space:normal" href="${esc(smsLink(fd.get("tophone"),mealText(name,item)))}">💬 Text ${esc(name)}</a><p class="small muted" style="margin:8px 0 0">Opens your Messages with the text written and the app link in it. You just tap send.</p><div class="calrow center" style="margin-top:16px"><button class="btn soft" data-act="mealfor">Add another</button><button class="btn ghost" data-act="close">Done</button></div></div>`)}
     else if(kind==="profile"){if(!guardWrite())return;await saveMine(d=>applyName(d,fd));toast("Saved")}
     else if(kind==="settings"){const s=clone(S.settings);["startDate","dueText","babyName","family","welcome","address","visitNotes","talulahNotes"].forEach(k=>s[k]=String(fd.get(k)||"").trim());s.born=fd.has("born");await store.setSettings(s);toast("Saved")}
     else if(kind==="meals"){const s=clone(S.settings);s.meals={enabled:fd.has("enabled"),types:fd.getAll("types"),every:+fd.get("every")||1};["dropoff","household","allergies","loves","avoid","instructions"].forEach(k=>s.meals[k]=String(fd.get(k)||"").trim());if(!s.meals.types.length)s.meals.types=["dinner"];await store.setSettings(s);toast("Meal train saved")}
