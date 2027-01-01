@@ -607,7 +607,12 @@ const allItems=()=>Object.entries(S.people).flatMap(([u,d])=>(d.items||[]).map(i
 const claimsFor=n=>allItems().filter(i=>i.needId===n.id);
 const isOpen=n=>claimsFor(n).length<(+n.spots||1);
 const mealSlots=()=>{const m=S.settings.meals;if(!m.enabled)return[];const ev=+m.every||1;const types=(m.types&&m.types.length?m.types:["dinner"]);
-  return days().flatMap((d,i)=>i%ev===0?types.map(t=>({date:d,type:t})):[])};
+  const out=days().flatMap((d,i)=>i%ev===0?types.map(t=>({date:d,type:t})):[]),has=new Set(out.map(x=>x.date+x.type));
+  // A meal someone is really bringing always shows, even on a day or mealtime the train didn't ask for.
+  for(const i of allItems())if(i.kind==="meal"&&MEALTYPES[i.mealType]&&inRange(i.date)&&!has.has(i.date+i.mealType)){has.add(i.date+i.mealType);out.push({date:i.date,type:i.mealType})}
+  const order=Object.keys(MEALTYPES);return out.sort((a,b)=>a.date.localeCompare(b.date)||order.indexOf(a.type)-order.indexOf(b.type))};
+// Meals Elena or Patrick typed in for someone who texted. Each is its own "people" entry, so helpers see it like any sign-up.
+const isTexted=u=>String(u||"").startsWith("txt-");
 const mealsFor=(d,t)=>allItems().filter(i=>i.kind==="meal"&&i.date===d&&i.mealType===t).sort((a,b)=>(a.at||0)-(b.at||0));
 const mealFor=(d,t)=>mealsFor(d,t)[0];
 const twoMeals=n=>n>1?`<div class="note alert mt"><h4>${n} meals this time</h4><p>More than one person signed up at the same moment. One of them could pick another day, or freeze it for later.</p></div>`:"";
@@ -935,6 +940,7 @@ function dayMenu(d){
   const fc=famOn(d);if(fc.length)h+=`<div class="dm-sub">Already busy</div>`+fc.map(c=>`<div class="dm-line"><span>${c.who==="lu"?"🎒":"👶"}</span><span>${busyName(c)}</span><span class="tm">${fmtRange(c.start,c.dur)}</span></div>`).join("");
   h+=`<div class="dm-sub">What would you like to do?</div><div class="tiles">`;
   if(S.settings.meals.enabled&&openMeals.length)h+=`<button class="tile meal" data-act="meal" data-date="${d}" data-type="${openMeals[0].type}"><span class="ti">${MEAL.icon}</span>Bring a meal</button>`;
+  if(S.settings.meals.enabled&&S.isAdmin&&d>=t)h+=`<button class="tile meal" data-act="mealfor" data-date="${d}"><span class="ti">💬</span>Add a texted meal</button>`;
   h+=PICK_CATS.map(([k,c])=>`<button class="tile" data-act="help" data-date="${d}" data-cat="${k}"><span class="ti">${c.icon}</span>${c.label}</button>`).join("")+`</div>`;
   return h}
 function showDayMenu(d,anchor){showBubble(dayMenu(d),anchor)}
@@ -993,7 +999,7 @@ function mealGrid(){
   for(let d=new Date(s0);d<=e0;d.setDate(d.getDate()+1)){const k=ymd(d);
     if(!inRange(k)){cells+=`<div class="cc out"><div class="cd"><b>${d.getDate()}</b></div></div>`;continue}
     const sl=slots.filter(x=>x.date===k);const all=sl.length&&sl.every(x=>mealFor(x.date,x.type));
-    const pills=sl.map(x=>{const it=mealFor(x.date,x.type);return it?`<span class="pill honey"><span class="pe">${MEAL.icon}</span><span class="pt">${esc(it.dish||MEALTYPES[x.type])}</span></span>`:`<span class="pill sage open"><span class="pe">＋</span><span class="pt">${sl.length>1?MEALTYPES[x.type]:"Open"}</span></span>`}).join("");
+    const pills=sl.map(x=>{const it=mealFor(x.date,x.type);return it?`<span class="pill honey"><span class="pe">${MEAL.icon}</span><span class="pt">${esc(it.dish||nameOf(it.uid))}</span></span>`:`<span class="pill sage open"><span class="pe">＋</span><span class="pt">${sl.length>1?MEALTYPES[x.type]:"Open"}</span></span>`}).join("");
     cells+=`<button class="cc ${k===t?"today":""} ${k<t?"past":""} ${sl.length?"":"nomeal"} ${all?"mfull":""}" data-act="mealday" data-date="${k}">
       <div class="cd"><b>${d.getDate()}</b><small>D${dayNum(k)}</small></div>${d.getDate()===1||k===ds[0]?`<span class="mon">${fmtDate(k,{month:"short"})}</span>`:""}
       ${sl.length?`<div class="pills">${pills}</div>`:`<span class="nm">—</span>`}</button>`}
@@ -1001,13 +1007,16 @@ function mealGrid(){
    <div class="cal-dow">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div>${x}</div>`).join("")}</div>
    <div class="cal-grid">${cells}</div>
    <div class="cal-legend"><span><i style="background:var(--honey-s)"></i>Meal coming</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--sage);background:#fff"></i>Open — needs a meal</span>${(+S.settings.meals.every||1)>1?`<span><i style="border:1px dashed var(--line2)"></i>No meal needed</span>`:""}</div></div>`}
+const textedBtn=(d,label)=>S.isAdmin?`<button class="btn soft sm block mt" data-act="mealfor"${d?` data-date="${d}"`:""}>${label||"＋ Add a meal someone texted about"}</button>`:"";
+const mealTools=i=>S.isAdmin?`<br>${isTexted(i.uid)?`<button class="linkbtn" data-act="mealfor" data-uid="${esc(i.uid)}">Change</button> · `:""}<button class="linkbtn" data-act="rmitem" data-id="${esc(i.id)}" data-uid="${esc(i.uid)}">Remove</button>`:"";
 function mealMenu(d){
   const sl=mealSlots().filter(x=>x.date===d);
   let h=`<div class="dm-h"><div class="day-n"><small>DAY</small><b>${dayNum(d)}</b></div><div><h3>${fmtDate(d,{weekday:"long",month:"short",day:"numeric"})}</h3><p>${d===today()?"Today · ":""}Meal train</p></div><button class="x" data-act="closepop" aria-label="Close">×</button></div>`;
-  if(!sl.length)return h+`<div class="empty">No meal needed this day — Elena has the meal train set to every ${+S.settings.meals.every===2?"other":"third"} day.</div>`;
+  if(!sl.length)return h+`<div class="empty">No meal needed this day — Elena has the meal train set to every ${+S.settings.meals.every===2?"other":"third"} day.</div>`+(d>=today()?textedBtn(d):"");
   h+=sl.map(x=>{const its=mealsFor(x.date,x.type);
-    if(its.length)return its.map(it=>`<div class="dm-line"><span>${MEAL.icon}</span><span><b>${esc(nameOf(it.uid))}</b> · ${esc(it.dish||MEALTYPES[x.type])}${it.note?`<br><span class="small muted">${esc(it.note)}</span>`:""}</span><span class="tm">${MEALTYPES[x.type]} ~${fmtTime(it.start||"17:00")}</span></div>`).join("")+twoMeals(its.length);
+    if(its.length)return its.map(it=>`<div class="dm-line"><span>${MEAL.icon}</span><span><b>${esc(nameOf(it.uid))}</b> · ${esc(it.dish||MEALTYPES[x.type])}${it.note?`<br><span class="small muted">${esc(it.note)}</span>`:""}${mealTools(it)}</span><span class="tm">${MEALTYPES[x.type]} ~${fmtTime(it.start||"17:00")}</span></div>`).join("")+twoMeals(its.length);
     return`<div class="dm-open"><span style="font-size:20px">${MEAL.icon}</span><div class="tx"><b>${MEALTYPES[x.type]} needed</b><span>${esc(S.settings.meals.dropoff||"")}</span></div><button class="btn primary sm" data-act="meal" data-date="${d}" data-type="${x.type}">Bring it</button></div>`}).join("");
+  if(d>=today())h+=textedBtn(d);
   const m=S.settings.meals;
   if(m.allergies)h+=`<div class="note alert mt"><h4>⚠️ Allergies</h4><p>${esc(m.allergies)}</p></div>`;
   return h}
@@ -1019,7 +1028,7 @@ function mealsView(){
   const dishes=allItems().filter(i=>i.kind==="meal"&&i.dish).sort((a,b)=>a.date.localeCompare(b.date));
   const note=(k,title,cls="")=>m[k]?`<div class="note ${cls}"><h4>${title}</h4><p>${esc(m[k])}</p></div>`:"";
   let h=`<section><div class="card"><div class="sec-h" style="margin:0 0 14px"><h2>🥘 Meal Train</h2><button class="btn primary sm" data-act="meal">Bring a meal</button></div>
-   <div class="mealstat"><b>${covered}<span class="muted" style="font-size:20px">/${slots.length}</span></b><div style="flex:1"><div class="small muted" style="margin-bottom:6px">${slots.length?Math.round(covered/slots.length*100):0}% of ${(m.types||[]).map(x=>MEALTYPES[x].toLowerCase()).join(" & ")||"meals"} covered${(+m.every||1)>1?` · every ${+m.every===2?"other":"third"} day`:""}</div><div class="bar"><i style="width:${slots.length?covered/slots.length*100:0}%"></i></div></div></div>
+   <div class="mealstat"><b>${covered}<span class="muted" style="font-size:20px">/${slots.length}</span></b><div style="flex:1"><div class="small muted" style="margin-bottom:6px">${slots.length?Math.round(covered/slots.length*100):0}% of ${(m.types||[]).map(x=>MEALTYPES[x].toLowerCase()).join(" & ")||"meals"} covered${(+m.every||1)>1?` · every ${+m.every===2?"other":"third"} day`:""}</div><div class="bar"><i style="width:${slots.length?covered/slots.length*100:0}%"></i></div></div></div>${textedBtn()}
    <div class="notes">${note("household","👨‍👩‍👧 Feeding")}${note("dropoff","🕔 Drop-off time")}${note("allergies","⚠️ Allergies & must-avoid","alert")}${note("loves","💛 We love")}${note("avoid","🙅 Not for us")}${note("instructions","🚪 How to drop off")}</div></div></section>`;
   if(dishes.length)h+=`<section><div class="sec-h"><h2>On the menu so far</h2><span class="aside">Helps avoid repeats</span></div><div>${dishes.map(i=>`<span class="dish">${esc(i.dish)}</span>`).join("")}</div></section>`;
   const seg=`<div class="seg"><button class="${S.mview==="cal"?"on":""}" data-act="mview" data-v="cal">Calendar</button><button class="${S.mview==="list"?"on":""}" data-act="mview" data-v="list">List</button></div>`;
@@ -1050,7 +1059,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Jan 1 · v21";
+const APP_VER="Jan 1 · v22";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1074,6 +1083,7 @@ function elenaView(){
   const def=upcomingDays()[0];
   let h=`<section><div class="card" style="background:linear-gradient(160deg,#fff,#F8F4FA)"><h2>Hi Elena 💛</h2><p class="muted" style="margin:6px 0 0">Ask for what you need. Mark the things that matter most as <b>priority</b> and they'll show up first for everyone.</p></div></section>`;
   h+=clashSection();
+  if(m.enabled)h+=`<section><div class="card"><b>💬 Someone texted you about a meal?</b><div class="small muted">Put it on the calendar for them, so everyone sees that day is covered.</div>${textedBtn("","＋ Add their meal")}</div></section>`;
   h+=`<section><div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>📅 Family calendar for home</b><div class="small muted">Every helper, meal and open request in one file for Apple Calendar. Download again anytime to update.</div></div><button class="btn primary sm" data-act="icsfamily">${ICON_A} Download for Apple Calendar</button></div></section>`;
   // add request
   h+=`<section><div class="card"><div class="admin-h"><span class="n">1</span><h3>Ask for help</h3></div>
@@ -1123,7 +1133,7 @@ function elenaView(){
    <form novalidate data-form="admin" class="form" style="margin-top:12px;flex-direction:row;gap:8px"><div class="field" style="flex:1"><input name="email" type="email" required placeholder="name@example.com"></div><button class="btn primary" type="submit">Add</button></form></div></section>`;
   // everyone's signups
   h+=`<section><div class="sec-h"><h2>Everyone signed up</h2><span class="aside">${signups.length} upcoming</span></div><div class="stack">`+
-   (signups.length?signups.map(i=>{const p={phone:(S.contacts[i.uid]||{}).phone};return itemRow(i,{showDate:true,actions:`<div class="ra">${p.phone?`<span class="small muted">${esc(p.phone)}</span>`:""}<button class="iconbtn" data-act="rmitem" data-id="${esc(i.id)}" data-uid="${esc(i.uid)}" title="Remove">🗑</button></div>`})}).join(""):`<div class="empty">No sign-ups yet.</div>`)+`</div></section>`;
+   (signups.length?signups.map(i=>{const p={phone:(S.contacts[i.uid]||{}).phone};return itemRow(i,{showDate:true,actions:`<div class="ra">${p.phone?`<span class="small muted">${esc(p.phone)}</span>`:""}${isTexted(i.uid)?`<button class="iconbtn" data-act="mealfor" data-uid="${esc(i.uid)}" title="Change">✏️</button>`:""}<button class="iconbtn" data-act="rmitem" data-id="${esc(i.id)}" data-uid="${esc(i.uid)}" title="Remove">🗑</button></div>`})}).join(""):`<div class="empty">No sign-ups yet.</div>`)+`</div></section>`;
   // accounts with an email but no shifts booked
   const idle=Object.entries(S.members||{}).filter(([u])=>!((S.people[u]&&S.people[u].items)||[]).length).sort((a,b)=>String(b[1].joined||"").localeCompare(String(a[1].joined||"")));
   h+=`<section><div class="sec-h"><h2>Joined, no shifts yet</h2><span class="aside">${idle.length}</span></div><p class="small muted" style="margin:-6px 0 10px">People who signed in with their email but haven't booked anything. Guests who never gave an email can't be listed.</p><div class="stack">`+
@@ -1224,6 +1234,25 @@ function mealSheet(date,type){
    <div class="field"><label class="lbl">Drop-off around</label>${timeSelect("start",dt)}</div>
    <div class="field"><label class="lbl">Ingredients or reheating notes <span class="opt">optional</span></label><textarea name="note" rows="2" maxlength="400" placeholder="Contains dairy · 350° for 20 min"></textarea></div>
    ${nameFields()}<button class="btn primary block" type="submit">Count me in</button></form>`)}
+const MEALTIME={breakfast:"08:00",lunch:"12:00",dinner:"17:00"};
+function mealForSheet(date,u){
+  if(!S.isAdmin||!guardWrite())return;
+  const old=u&&S.people[u],it=old&&(old.items||[])[0];if(u&&!it){toast("That meal was already removed.");return}
+  const t=today(),first=mealSlots().find(s=>s.date>=t&&!mealFor(s.date,s.type)),types=S.settings.meals.types||[];
+  const on=it?it.date:date||(first&&first.date)||upcomingDays()[0],type=it?it.mealType:(first&&first.date===on&&first.type)||types.find(k=>!mealFor(on,k))||types[0]||"dinner";
+  const ds=upcomingDays();if(it&&!ds.includes(on))ds.unshift(on);
+  const opts=ds.map(d=>{const who=allItems().filter(i=>i.kind==="meal"&&i.date===d&&i.uid!==u).map(i=>nameOf(i.uid));return`<option value="${d}" ${d===on?"selected":""}>${fmtDate(d)}${d===t?" (today)":""}${who.length?` · has ${esc(who.join(", "))}`:""}</option>`}).join("");
+  const names=knownNames();
+  openSheet(sheetHead(it?"Change this meal":"💬 Add a texted meal","Everyone with the link will see it on the calendar.")+
+  `<form novalidate data-form="mealfor" class="form">${it?`<input type="hidden" name="uid" value="${esc(u)}">`:""}
+   <div class="field"><label class="lbl">Who's bringing it?</label><input name="pname" required maxlength="60" autocomplete="off" placeholder="e.g. Aunt Maria" value="${esc(it?old.name:"")}"></div>
+   ${!it&&names.length?`<div class="namechips">${names.map(n=>`<button type="button" class="dish" data-act="fillname" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
+   <div class="field"><label class="lbl">Which day?</label><select name="date">${opts}</select></div>
+   <div class="two"><div class="field"><label class="lbl">Which meal?</label><select name="mealType">${Object.entries(MEALTYPES).map(([k,l])=>`<option value="${k}" ${k===type?"selected":""}>${l}</option>`).join("")}</select></div>
+   <div class="field"><label class="lbl">Drop-off around</label>${timeSelect("start",it?it.start:MEALTIME[type])}</div></div>
+   <div class="field"><label class="lbl">What are they bringing? <span class="opt">optional</span></label><input name="dish" maxlength="80" placeholder="Leave blank if they didn't say" value="${esc(it?it.dish:"")}"></div>
+   <div class="field"><label class="lbl">Note <span class="opt">optional · everyone can see it</span></label><textarea name="note" rows="2" maxlength="400">${esc(it?it.note:"")}</textarea></div>
+   <button class="btn primary block" type="submit">${it?"Save changes":"Put it on the calendar"}</button></form>`)}
 function successSheet(item,msg){
   openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${msg||"You're on the schedule!"}</h3>
    <p class="muted">${fmtDate(item.date,{weekday:"long",month:"long",day:"numeric"})} · ${item.kind==="meal"?"drop-off ~"+fmtTime(item.start):fmtRange(item.start,item.dur)}</p>
@@ -1266,6 +1295,7 @@ document.addEventListener("click",async e=>{
   if(act==="prep")return prepSheet(a.dataset.k,a.dataset.o,a.dataset.free==="1");
   if(act==="prepjump"){const el=document.getElementById("prep-"+a.dataset.k);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});return}
   if(act==="pickdish"){const f=a.closest("form");if(f&&f.dish)f.dish.value=a.dataset.v;return}
+  if(act==="mealfor")return mealForSheet(a.dataset.date,a.dataset.uid);
   if(act==="meal")return mealSheet(a.dataset.date,a.dataset.type);
   if(act==="claim")return claimSheet(a.dataset.id);
   if(act==="filter"){S.filter=a.dataset.f;render();return}
@@ -1289,6 +1319,7 @@ document.addEventListener("click",async e=>{
   if(act==="copyev"){const p=S.people[a.dataset.uid]||mine();const i=(p.items||[]).find(x=>x.id===a.dataset.id);if(i)copyText(evText(i),"Event details copied");return}
   if(act==="copyall"){const its=myAll().filter(i=>i.date>=today()).sort((x,y)=>(x.date+(x.start||"")).localeCompare(y.date+(y.start||"")));copyText(its.map(evText).join("\n\n"),"Your schedule is copied");return}
   if(act==="cancel"){const i=myAll().find(x=>x.id===a.dataset.id);if(!i)return;
+    if(i.linked&&isTexted(i.uid)){openSheet(sheetHead("Added from your text",`${esc(evInfo(i).title)} · ${fmtDate(i.date)}`)+`<p class="muted">Elena or Patrick put this one on the calendar for you. Text them if you need to change it and they'll take care of it.</p><button class="btn ghost block" data-act="close">OK</button>`);return}
     if(i.linked){openSheet(sheetHead("Signed up somewhere else",`${esc(evInfo(i).title)} · ${fmtDate(i.date)}`)+`<p class="muted">You signed up for this from another phone or browser (or from Safari instead of the Home Screen icon), so it can only be cancelled there. Or just text Elena or Patrick and they'll take it off for you.</p><button class="btn ghost block" data-act="close">OK</button>`);return}
     openSheet(sheetHead("Cancel this?",`${esc(evInfo(i).title)} · ${fmtDate(i.date)}`)+`<p class="muted">It'll open back up so someone else can take it. Maybe send Elena a quick text too.</p><div class="calrow"><button class="btn primary" data-act="docancel" data-id="${esc(i.id)}">Yes, cancel it</button><button class="btn ghost" data-act="close">Keep it</button></div>`);return}
   if(act==="docancel"){const id=a.dataset.id;if(!guardWrite())return;a.disabled=true;try{await saveMine(d=>{d.items=d.items.filter(x=>x.id!==id);return d});closeSheet();toast("Cancelled — thanks for letting us know")}catch(_){a.disabled=false}return}
@@ -1309,10 +1340,10 @@ document.addEventListener("submit",async e=>{
   f.querySelectorAll(".err").forEach(x=>x.classList.remove("err"));
   const bad=[...f.querySelectorAll("input,select,textarea")].find(x=>!x.checkValidity()||(x.required&&!String(x.value).trim()));
   if(bad){bad.classList.add("err");bad.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>bad.focus(),250);
-    toast(bad.name==="pname"?"Please add your name first ✍️":bad.type==="email"?"Please enter a valid email":bad.type==="password"?"Password needs at least 6 characters":bad.name==="dish"?"Tell us what you're bringing":"Please fill in the highlighted box",3200);return}
+    toast(bad.name==="pname"?(kind==="mealfor"?"Add who's bringing it ✍️":"Please add your name first ✍️"):bad.type==="email"?"Please enter a valid email":bad.type==="password"?"Password needs at least 6 characters":bad.name==="dish"?"Tell us what you're bringing":"Please fill in the highlighted box",3200);return}
   if(kind==="help"||kind==="claim"){const x=formItem(f),cl=x?formWarn(f,x):null;
     if(cl&&cl.length&&!(f.okclash&&f.okclash.checked)){const b=f.querySelector(".clashbox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});toast("Talulah is already booked then — pick another time, or tick “Book it anyway”",4200);return}}
-  if(["help","claim","prep","meal","profile","settings","meals","need"].includes(kind)&&!guardWrite())return;
+  if(["help","claim","prep","meal","mealfor","profile","settings","meals","need"].includes(kind)&&!guardWrite())return;
   if(kind==="settings"&&f.born.checked&&!f.startDate.value){f.startDate.classList.add("err");f.startDate.scrollIntoView({behavior:"smooth",block:"center"});toast("Add the baby’s birthday too, so Day 1 is right",3500);return}
   const fd=new FormData(f);const btn=f.querySelector('[type="submit"]');let label="";if(btn){btn.disabled=true;label=btn.textContent;btn.textContent="Saving…"}
   try{
@@ -1337,6 +1368,11 @@ document.addEventListener("submit",async e=>{
     else if(kind==="meal"){const[date,type]=String(fd.get("slot")).split("|");const ex=mealFor(date,type);if(ex&&ex.uid!==S.me.id){toast("Someone just grabbed that one — pick another day?");return}
       const item={id:f._iid||(f._iid=uid()),kind:"meal",mealType:type,date,start:fd.get("start"),dur:30,dish:String(fd.get("dish")||"").trim(),note:String(fd.get("note")||"").trim(),at:Date.now()};
       await saveMine(d=>{applyName(d,fd);return addOnce(d,item)});showOnMealTrain(date);const also=mealsFor(date,type).find(x=>x.uid!==S.me.id);if(also)toast(`${nameOf(also.uid)} just signed up for that meal too. You can cancel and pick another day.`,6000);successSheet(item,"Dinner is on you — thank you!".replace("Dinner",MEALTYPES[type]))}
+    else if(kind==="mealfor"){const u=String(fd.get("uid")||"")||f._uid||(f._uid="txt-"+uid()),edit=fd.has("uid"),name=String(fd.get("pname")).trim().slice(0,60);
+      const item={kind:"meal",mealType:fd.get("mealType"),date:fd.get("date"),start:fd.get("start"),dur:30,dish:String(fd.get("dish")||"").trim(),note:String(fd.get("note")||"").trim(),at:Date.now()};
+      await store.editPerson(u,d=>{const was=d.items[0];d.name=name;d.items=[{...item,id:was?was.id:u,at:was?was.at:item.at}];return d});
+      showOnMealTrain(item.date);
+      openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${edit?"Meal updated":"It's on the calendar!"}</h3><p class="muted">${esc(name)} · ${MEALTYPES[item.mealType]} · ${fmtDate(item.date,{weekday:"long",month:"long",day:"numeric"})}</p><p class="small muted">Everyone who opens the app can see it now.</p><div class="calrow center" style="margin-top:20px"><button class="btn soft" data-act="mealfor">Add another</button><button class="btn ghost" data-act="close">Done</button></div></div>`)}
     else if(kind==="profile"){if(!guardWrite())return;await saveMine(d=>applyName(d,fd));toast("Saved")}
     else if(kind==="settings"){const s=clone(S.settings);["startDate","dueText","babyName","family","welcome","address","visitNotes","talulahNotes"].forEach(k=>s[k]=String(fd.get(k)||"").trim());s.born=fd.has("born");await store.setSettings(s);toast("Saved")}
     else if(kind==="meals"){const s=clone(S.settings);s.meals={enabled:fd.has("enabled"),types:fd.getAll("types"),every:+fd.get("every")||1};["dropoff","household","allergies","loves","avoid","instructions"].forEach(k=>s.meals[k]=String(fd.get(k)||"").trim());if(!s.meals.types.length)s.meals.types=["dinner"];await store.setSettings(s);toast("Meal train saved")}
@@ -1348,7 +1384,8 @@ document.addEventListener("submit",async e=>{
       clearForm("need");toast(ds.length>1?`Posted ${ds.length} requests`:"Request posted")}
   }catch(err){if(!(err&&err._shown)){console.warn(err);toast("Something went wrong"+(err&&err.code?" ("+err.code+")":"")+" — please try again.",4500)}}finally{for(const b of[btn,...document.querySelectorAll(`form[data-form="${kind}"] [type="submit"]`)])if(b){b.disabled=false;if(label)b.textContent=label}}
 });
-document.addEventListener("change",e=>{const r=e.target;if(r.name==="opt"&&r.dataset.dur){const d=r.form.querySelector(`input[name="dur"][value="${r.dataset.dur}"]`);if(d)d.checked=true}
+document.addEventListener("change",e=>{const r=e.target;if(r.name==="mealType"&&r.form&&r.form.dataset.form==="mealfor")r.form.start.value=MEALTIME[r.value];
+  if(r.name==="opt"&&r.dataset.dur){const d=r.form.querySelector(`input[name="dur"][value="${r.dataset.dur}"]`);if(d)d.checked=true}
   if(r.form&&r.name!=="okclash"&&["cat","date","start","dur"].includes(r.name))refreshWarn(r.form)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closePop()}});
 
