@@ -17,6 +17,7 @@ This file is public. Never put private family details in it.
 
 ## Security
 - Public: helper names, sign-ups, requests, meal notes, allergies, and an address if one is entered.
+- The home address is typed in under Elena, never in this code. Show it only after someone signs up.
 - Private: phone numbers, account emails, everything in Family.
 - The public schedule shows only "busy" times. No class names, places, or who is with whom. This covers code, calendar files and commit messages too.
 - Only Elena, Patrick and managers they add can open Family.

@@ -649,6 +649,8 @@ function saveMine(fn){
 }
 
 /* ---------- calendar ---------- */
+// The address shows only to managers and people who have signed up, never to someone just browsing.
+const myAddr=()=>S.isAdmin||(mine().items||[]).some(i=>i.date>=today())?S.settings.address||"":"";
 function evInfo(i){
   const st=S.settings;let title,details=[];
   if(i.kind==="meal"){title=`Bring ${(MEALTYPES[i.mealType]||"a meal").toLowerCase()} to ${mom} & family`;if(i.dish)details.push("Bringing: "+i.dish);
@@ -656,7 +658,7 @@ function evInfo(i){
   else{const c=catInfo(i.cat);title=`${i.title||c.label} — for ${mom}`;if(PREP[i.cat]){details.push("Getting ready: "+c.label);if(i.dish)details.push("Bringing: "+i.dish);if(c.allergy&&st.meals.allergies)details.push("Allergies: "+st.meals.allergies)}}
   if(i.note)details.push("Note: "+i.note);
   details.push("From The First 40 Days sign-up");
-  return{title,details:details.join("\n"),loc:st.address||"",date:i.date,start:i.start||"17:00",dur:+i.dur||(i.kind==="meal"?30:60)};
+  return{title,details:details.join("\n"),loc:i.uid===S.me.id?st.address||"":myAddr(),date:i.date,start:i.start||"17:00",dur:+i.dur||(i.kind==="meal"?30:60)};
 }
 function stamp(date,time,sep){const[h,m]=time.split(":").map(Number);const d=parse(date);d.setHours(h,m,0,0);return d}
 const compact=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
@@ -710,7 +712,7 @@ function googleSteps(f){return sheetHead("Almost there 📅","Your calendar file
   <div class="mt"><button class="btn primary block" data-act="close">Got it</button></div>`}
 function familyEvents(){const ev=allItems().map(i=>itemEvent(i,true));
   days().forEach(d=>famOn(d).forEach(c=>ev.push(vevent("fam-"+c.id+"-"+d,busyName(c),d,c.start,c.dur,"",""))));
-  S.needs.filter(n=>isOpen(n)).forEach(n=>{const c=catInfo(n.cat);ev.push(vevent("need-"+n.id,`${n.priority?"★ ":""}Open: ${n.title||c.label}`,n.date,n.start,+n.dur||60,n.note||"",S.settings.address))});return ev}
+  S.needs.filter(n=>isOpen(n)).forEach(n=>{const c=catInfo(n.cat);ev.push(vevent("need-"+n.id,`${n.priority?"★ ":""}Open: ${n.title||c.label}`,n.date,n.start,+n.dur||60,n.note||"",myAddr()))});return ev}
 function myEvents(){return myAll().filter(i=>i.date>=today()).map(i=>itemEvent(i))}
 function syncSheet(){
   if(!S.syncScope)S.syncScope=myAll().length?"mine":"family";
@@ -898,7 +900,7 @@ function homeView(){
    ${st.meals.allergies?`<div class="note alert" style="margin-bottom:12px"><h4>⚠️ Food allergies</h4><p>${esc(st.meals.allergies)}</p></div>`:""}
    ${tips.length?`<ul class="tips">${tips.map(x=>`<li><span>🤍</span>${esc(x)}</li>`).join("")}</ul>`:""}
    ${st.talulahNotes?`<div class="note mt"><h4>🧸 Talulah's routine</h4><p>${esc(st.talulahNotes)}</p></div>`:""}
-   ${st.address?`<div class="note mt"><h4>📍 Where</h4><p>${esc(st.address)}</p></div>`:""}</div></section>`;
+   ${myAddr()?`<div class="note mt"><h4>📍 Where</h4><p>${esc(myAddr())}</p></div>`:""}</div></section>`;
   return h}
 function matchFilter(kind,cat){const f=S.filter;if(f==="all")return true;if(f==="meals")return kind==="meal";if(f==="open")return false;return(FILTER_CATS[f]||[]).includes(cat)}
 function dayRows(d){
@@ -1060,7 +1062,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Jan 1 · v24";
+const APP_VER="Jan 1 · v25";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1110,7 +1112,7 @@ function elenaView(){
     <label class="toggle"><input type="checkbox" name="born" ${st.born?"checked":""}><div><b>Baby has arrived</b><small>Day 1 is the birthday — the 40 days count from there</small></div></label>
     <div class="field"><label class="lbl">Family line under the title</label><input name="family" value="${esc(st.family)}"></div>
     <div class="field"><label class="lbl">Welcome message</label><textarea name="welcome" rows="2" placeholder="A note to everyone helping">${esc(st.welcome)}</textarea></div>
-    <div class="field"><label class="lbl">Address <span class="opt">shown to helpers & added to calendar invites</span></label><input name="address" value="${esc(st.address)}"></div>
+    <div class="field"><label class="lbl">Address <span class="opt">shown once someone signs up, in meal texts and in calendar invites</span></label><input name="address" value="${esc(st.address)}"></div>
     <div class="field"><label class="lbl">Before-you-visit notes <span class="opt">one per line</span></label><textarea name="visitNotes" rows="4">${esc(st.visitNotes)}</textarea></div>
     <div class="field"><label class="lbl">🧸 Talulah's routine</label><textarea name="talulahNotes" rows="3" placeholder="Nap times, snacks she likes, favorite park, bedtime…">${esc(st.talulahNotes)}</textarea></div>
     <button class="btn primary block" type="submit">Save</button></form></div></section>`;
@@ -1236,7 +1238,7 @@ function mealSheet(date,type){
    <div class="field"><label class="lbl">Ingredients or reheating notes <span class="opt">optional</span></label><textarea name="note" rows="2" maxlength="400" placeholder="Contains dairy · 350° for 20 min"></textarea></div>
    ${nameFields()}<button class="btn primary block" type="submit">Count me in</button></form>`)}
 // Opens Messages with the confirmation already written. It is sent from the parent's own phone, and the number is never saved.
-function mealText(name,i){const m=S.settings.meals;return[`Hi ${name}! You're on our meal calendar for ${MEALTYPES[i.mealType].toLowerCase()} on ${fmtDate(i.date,{weekday:"long",month:"long",day:"numeric"})}, drop-off around ${fmtTime(i.start||"17:00")}${i.dish?` (${i.dish})`:""}. Thank you! 💛`,m.allergies?"Allergies: "+m.allergies:"",m.instructions?"Drop-off: "+m.instructions:"","See the calendar here: "+SITE].filter(Boolean).join("\n\n")}
+function mealText(name,i){const m=S.settings.meals;return[`Hi ${name}! You're on our meal calendar for ${MEALTYPES[i.mealType].toLowerCase()} on ${fmtDate(i.date,{weekday:"long",month:"long",day:"numeric"})}, drop-off around ${fmtTime(i.start||"17:00")}${i.dish?` (${i.dish})`:""}. Thank you! 💛`,m.allergies?"Allergies: "+m.allergies:"",S.settings.address?"Address: "+S.settings.address:"",m.instructions?"Drop-off: "+m.instructions:"","See the calendar here: "+SITE].filter(Boolean).join("\n\n")}
 const smsLink=(phone,body)=>`sms:${String(phone||"").replace(/(?!^\+)[^\d]/g,"")}?&body=${encodeURIComponent(body)}`;
 const MEALTIME={breakfast:"08:00",lunch:"12:00",dinner:"17:00"};
 function mealForSheet(date,u){
@@ -1258,9 +1260,12 @@ function mealForSheet(date,u){
    <div class="field"><label class="lbl">Note <span class="opt">optional · everyone can see it</span></label><textarea name="note" rows="2" maxlength="400">${esc(it?it.note:"")}</textarea></div>
    <div class="field"><label class="lbl">Their phone <span class="opt">optional · not saved or shown to anyone</span></label><input name="tophone" type="tel" maxlength="30" autocomplete="off" placeholder="To text them a confirmation"></div>
    <button class="btn primary block" type="submit">${it?"Save changes":"Put it on the calendar"}</button></form>`)}
+const mapLink=a=>"https://maps.apple.com/?q="+encodeURIComponent(a);
+function dropNote(){const a=S.settings.address,d=S.settings.meals.instructions;return a||d?`<div class="note mt" id="dropnote" style="text-align:left"><h4>📍 Drop-off</h4>${a?`<p><a href="${esc(mapLink(a))}" target="_blank" rel="noopener">${esc(a)}</a></p>`:""}${d?`<p>${esc(d)}</p>`:""}</div>`:""}
 function successSheet(item,msg){
   openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${msg||"You're on the schedule!"}</h3>
    <p class="muted">${fmtDate(item.date,{weekday:"long",month:"long",day:"numeric"})} · ${item.kind==="meal"?"drop-off ~"+fmtTime(item.start):fmtRange(item.start,item.dur)}</p>
+   ${item.kind==="meal"?dropNote():""}
    <p class="small muted" style="margin:16px 0 8px">Add it to your calendar</p>${calLinks({...item,uid:S.me.id},true)}
    ${S.feed.ready&&!subscribed()?`<div style="margin-top:16px;text-align:left">${myCalCard(true)}</div>`:""}
    ${S.authUser&&S.authUser.isAnonymous?`<p class="small muted" style="margin:18px 0 6px">Want your sign-ups on your other phone or in the Home Screen app?</p><button class="btn soft sm" data-act="acctsheet">Save them with your email</button>`:""}
