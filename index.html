@@ -1062,7 +1062,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Jan 1 · v25";
+const APP_VER="Jan 1 · v26";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1177,6 +1177,7 @@ function render(){
   tellNews();renderTabs();renderBanners();if(window.F40)F40.ping();
   $("#familyLine").textContent=S.settings.family||"A circle of care for Elena & family";
   if(S.live&&!(S.loaded.s&&S.loaded.n&&S.loaded.p)&&!S.stale){$("#main").innerHTML=`<div class="loading"><div class="spin"></div>Gathering the schedule…</div>`;return}
+  if(S.famWait){$("#main").innerHTML=`<div class="loading"><div class="spin"></div>Opening Family…</div>`;return}
   if(S.live&&S.loaded.p)checkFeed();
   const v={home:homeView,schedule:scheduleView,meals:mealsView,mine:mineView,elena:elenaView}[S.tab]||homeView;
   keepTyping($("#main"),()=>{$("#main").innerHTML=v()});
@@ -1457,12 +1458,19 @@ async function onUser(u){
   S.myContact="";if(u){S.db.doc("contacts/"+u.uid).get().then(d=>{S.myContact=(d.exists&&d.data().phone)||"";render()}).catch(()=>{})}
   if(email)noteMember(u,email);
   subscribeAdminData();render();
+  const owner=!!email&&OWNER_EMAILS.includes(email);
+  if(u&&!S.opened){S.opened=true;S.famWait=false;try{owner?localStorage.setItem("f40-owner","1"):localStorage.removeItem("f40-owner")}catch(_){}if(owner)openFamily();else render()}
   if(S.isAdmin&&location.hash==="#family")openFamily();
 }
+// Elena's and Patrick's phones open to Family. Coming back after half an hour counts as opening the app again.
+S.famWait=lsFlag("f40-owner");
+let leftAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){leftAt=Date.now();return}
+  if(leftAt&&Date.now()-leftAt>18e5&&S.authUser&&OWNER_EMAILS.includes(String(S.authUser.email||"").toLowerCase())&&!$("#sheetWrap").classList.contains("show")&&!document.activeElement?.matches("input,textarea,select"))openFamily();leftAt=0});
 let shownDay=today();
 function newDay(){if(today()!==shownDay){shownDay=today();render()}}
 function boot(){
   setInterval(newDay,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)newDay()});
+  if(S.famWait)setTimeout(()=>{if(S.famWait){S.famWait=false;render()}},5000); // no answer yet: show the helper page instead of waiting
   render();
   const go=()=>{
     const db=FB.db;S.live=true;S.db=db;

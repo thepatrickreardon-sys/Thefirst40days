@@ -9,7 +9,7 @@
 Changed phones? Open **My Shifts** and tap your name to see your sign-ups.
 
 ## If you're Elena or Patrick
-1. Sign in under **My Shifts** with your email and password. Two more tabs appear: **Elena** and **Family**.
+1. Sign in under **My Shifts** with your email and password. Two more tabs appear: **Elena** and **Family**. After that the app opens to Family. Tap **Helper page** at the top to get to everything else.
 2. In **Elena**, set the baby's arrival date so Day 1 is right.
 3. Post what you need under **Ask for help**. Star what matters most.
 4. Someone texted about a meal? Tap **Add their meal** in **Elena**, or tap the day in **Meals**. Everyone sees it on the calendar. Then tap **Text** to send them a confirmation with the link.
