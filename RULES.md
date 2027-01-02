@@ -12,7 +12,7 @@ This file is public. Never put private family details in it.
 
 ## Design
 - Matches elenabox.com: lavender and plum, Roboto Serif, DM Mono, Poppins, oval buttons.
-- The ivy and wrens are decoration: behind the cards, never in the way of a tap, hidden in night mode.
+- The ivy and wrens are decoration: ivy along the top only, a wren flies when you change pages. Never in the way of a tap, hidden in night mode.
 - Phone first. Every screen must fit from 320 px wide up to desktop.
 - Plain, warm wording.
 
