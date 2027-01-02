@@ -25,3 +25,8 @@ jobs:
         env:
           FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
         run: python3 private_calendar.py
+      - name: Phone alerts for sign-ups
+        if: ${{ !cancelled() }}   # still runs if the calendar step had a problem
+        env:
+          FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
+        run: pip install -q pywebpush==2.0.3 && python3 push_signups.py

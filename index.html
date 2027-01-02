@@ -443,7 +443,7 @@ a,.linkbtn,.prep-opt .go,.other-ways summary{color:var(--rose)}
 #familyWrap{position:fixed;inset:0;z-index:90;background:#f5f5f5;padding:env(safe-area-inset-top) 0 0}
 #familyWrap[hidden]{display:none}
 #familyFrame{display:block;width:100%;height:100%;border:0}
-nav.tabs button{min-width:0}
+nav.tabs button{min-width:0;position:relative}.nbadge{position:absolute;top:2px;left:calc(50% + 5px);min-width:18px;height:18px;border-radius:999px;background:var(--rose-d);color:#fff;font:600 11px/18px Poppins,sans-serif;text-align:center;padding:0 5px;letter-spacing:0}
 @media(max-width:640px){.mcal .pill.open{justify-content:center}.mcal .pill.open .pe{display:inline}.mcal .pill.open .pt{display:none}}
 @media(max-width:360px){.wrap{padding-left:12px;padding-right:12px}.cov{grid-template-columns:repeat(7,1fr)}.sec-h,.day-h{flex-wrap:wrap}.seg button{padding:6px 10px}.btn.sm{padding-left:10px;padding-right:10px}nav.tabs button span{font-size:8px;letter-spacing:.02em}}
 </style>
@@ -795,7 +795,8 @@ const NAVICONS={
 function renderTabs(){
   const tabs=[["home","Home"],["schedule","Schedule"],["meals","Meal Train"],["mine","My Shifts"]];
   if(S.isAdmin){tabs[2][1]="Meals";tabs[3][1]="Shifts";tabs.push(["elena","Elena"],["family","Family"])}
-  $("#tabs").innerHTML=tabs.map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-tab="${k}">${NAVICONS[k]}<span>${l}</span></button>`).join("");
+  const nn=S.isAdmin?news().length:0;
+  $("#tabs").innerHTML=tabs.map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-act="tab" data-tab="${k}"${k==="family"&&nn?` aria-label="Family, ${nn} sign-up update${nn>1?"s":""}"`:""}>${NAVICONS[k]}<span>${l}</span>${k==="family"&&nn?`<i class="nbadge">${nn>99?"99+":nn}</i>`:""}</button>`).join("");
 }
 function renderBanners(){
   let h="";
@@ -1059,7 +1060,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Jan 1 · v23";
+const APP_VER="Jan 1 · v24";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1171,7 +1172,7 @@ function prepSheet(k,o,free){
    ${nameFields()}
    <button class="btn primary block" type="submit">Sign me up</button></form>`)}
 function render(){
-  renderTabs();renderBanners();if(window.F40)F40.ping();
+  tellNews();renderTabs();renderBanners();if(window.F40)F40.ping();
   $("#familyLine").textContent=S.settings.family||"A circle of care for Elena & family";
   if(S.live&&!(S.loaded.s&&S.loaded.n&&S.loaded.p)&&!S.stale){$("#main").innerHTML=`<div class="loading"><div class="spin"></div>Gathering the schedule…</div>`;return}
   if(S.live&&S.loaded.p)checkFeed();
@@ -1402,7 +1403,38 @@ function subscribeAdminData(){
   subs.forEach(u=>{try{u()}catch(_){}});subs=[];
   if(!S.isAdmin)return;
   subs.push(S.db.collection("contacts").onSnapshot(q=>{S.contacts=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},e=>console.warn(e)));
+  const u=S.me.id;if(S.seenFor!==u){S.seenFor=u;S.seen=undefined;S.told=null}
+  subs.push(S.db.doc(seenPath()).onSnapshot(d=>{S.seen=d.exists?d.data():null;startSeen();render()},e=>console.warn(e)));
   subs.push(S.db.collection("members").onSnapshot(q=>{S.members=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},e=>console.warn(e)));
+}
+/* ---------- sign-up updates for Elena and Patrick: who signed up, changed or cancelled since each of them last tapped "Got it" ---------- */
+// Each manager's "already seen" list is private: family/main/misc/seen_<their id>.
+const seenPath=()=>"family/main/misc/seen_"+S.me.id;
+const whatOf=i=>i.kind==="meal"?(MEALTYPES[i.mealType]||"Meal")+(i.dish?": "+i.dish:""):(i.title||catInfo(i.cat).label);
+const signups=()=>allItems().filter(i=>i.id&&i.date&&i.date>=today()).map(i=>({k:i.id,uid:i.uid,who:(S.people[i.uid]||{}).name||"A helper",what:whatOf(i),d:i.date,s:i.start||"",dur:+i.dur||60,at:+i.at||0,meal:i.kind==="meal"}));
+const packSeen=L=>({ty:"seen",at:Date.now(),items:Object.fromEntries(L.map(x=>[x.k,[x.who,x.what,x.d,x.s,x.dur]]))});
+const newsReady=()=>S.isAdmin&&S.live&&S.fresh&&S.seen!==undefined;
+// First time here: the last three days count as new, anything older as already known.
+function startSeen(){if(!newsReady()||S.seen!==null)return;S.seen=packSeen(signups().filter(x=>x.uid===S.me.id||x.at<Date.now()-3*864e5));S.db.doc(seenPath()).set(S.seen).catch(e=>console.warn(e))}
+function news(){
+  if(!newsReady()||!S.seen)return[];
+  const old=S.seen.items||{},cur=signups(),have=new Set(allItems().map(i=>i.id)),out=[];
+  for(const x of cur){if(x.uid===S.me.id)continue;const o=old[x.k];
+    if(!o)out.push({...x,type:"new"});else if(o[1]!==x.what||o[2]!==x.d||o[3]!==x.s||o[4]!==x.dur)out.push({...x,type:"changed",was:{d:o[2],s:o[3],what:o[1]}})}
+  for(const[k,o]of Object.entries(old))if(!have.has(k)&&o[2]>=today())out.push({k,type:"cancelled",who:o[0],what:o[1],d:o[2],s:o[3],dur:o[4],at:0});
+  return out.sort((a,b)=>(a.type==="cancelled"?0:1)-(b.type==="cancelled"?0:1)||(a.d+a.s).localeCompare(b.d+b.s));
+}
+const newsLine=n=>`${n.who} ${n.type==="new"?"signed up":n.type==="changed"?"changed":"cancelled"}: ${n.what}, ${fmtDate(n.d)}${n.s?" at "+fmtTime(n.s):""}`;
+async function newsSeen(){if(!newsReady())return;const was=S.seen;S.seen=packSeen(signups());render();try{await S.db.doc(seenPath()).set(S.seen)}catch(e){S.seen=was;render();throw e}}
+// Runs on every redraw: a pop-up for anything that came in while the app is open, and the number on the app's icon.
+function tellNews(){
+  if(!newsReady())return;
+  startSeen();const L=news(),key=n=>[n.type,n.k,n.what,n.d,n.s,n.dur].join("|"),fresh=S.told?L.filter(n=>!S.told.has(key(n))):[];
+  S.told=new Set(L.map(key));
+  if(S.badge!==L.length){S.badge=L.length;try{const p=L.length?navigator.setAppBadge&&navigator.setAppBadge(L.length):navigator.clearAppBadge&&navigator.clearAppBadge();if(p)p.catch(()=>{})}catch(_){}}
+  if(!fresh.length)return;
+  const msg=fresh.length===1?newsLine(fresh[0]):`${fresh.length} sign-up updates`;
+  if(!$("#familyWrap").hidden&&F40.say)F40.say(msg);else toast(msg,8000);
 }
 function noteMember(u,email){
   if(!u||!email||!S.db)return;
@@ -1434,18 +1466,20 @@ function boot(){
     const fail=e=>{console.warn(e);clearTimeout(timer);S.stale=true;S.loaded={s:true,n:true,p:true};render()};
     db.doc("settings/main").onSnapshot(s=>{S.settings=merge(DEFAULTS,s.exists?s.data():{});done("s")},fail);
     db.collection("needs").onSnapshot(q=>{S.needs=q.docs.map(d=>fixCat({...d.data(),id:d.id}));done("n")},fail);
-    db.collection("people").onSnapshot(q=>{S.people=Object.fromEntries(q.docs.map(d=>{const v=clone(d.data());(v.items||[]).forEach(fixCat);return[d.id,v]}));done("p")},fail);
+    db.collection("people").onSnapshot(q=>{S.people=Object.fromEntries(q.docs.map(d=>{const v=clone(d.data());(v.items||[]).forEach(fixCat);return[d.id,v]}));if(!(q.metadata&&q.metadata.fromCache))S.fresh=true;done("p")},fail);
     db.collection("admins").onSnapshot(q=>{S.admins=q.docs.map(d=>d.id.toLowerCase());if(S.authUser)onUser(S.authUser)},()=>{});
     FB.auth.onChange(u=>{if(!u){FB.auth.guest().catch(e=>{console.warn(e);toast("Couldn't connect — check your connection.")});return}onUser(u)});
     FB.auth.finishLink(askEmail).then(async ok=>{if(ok){await onUser(FB.auth.current());toast("You're signed in 💛");S.tab="mine";render()}}).catch(e=>{console.warn(e);toast("That sign-in link didn't work — it may have expired. Try again.")});
   };
   if(window.FB)go();else window.addEventListener("fb-ready",go,{once:true});
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});
+    navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.open==="signups"&&S.isAdmin){location.hash="#family";openFamily();if(F40.show)F40.show("alerts")}})}
 }
 /* ---------- Family (private household side) ---------- */
 // family.html runs in a frame on this same page and talks to Firebase through window.FB, so it shares this sign-in.
 // Its data lives under family/main/* and firestore.rules lets only managers read or write it.
 window.F40={get S(){return S},CATS,MEALTYPES,subs:[],link:location.origin+location.pathname,
+  news,newsSeen,
   ping(){for(const f of this.subs)try{f()}catch(_){}},
   close(tab){closeFamily();if(tab&&(tab!=="elena"||S.isAdmin)){S.tab=tab;render();window.scrollTo(0,0)}}};
 function openFamily(){

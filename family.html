@@ -48,6 +48,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 <header class="top" id="top">
  <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M12 17.6s-3-1.8-3-3.7a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.9-3 3.7-3 3.7z" class="h"/></svg></span><h1 id="ttl"><small id="sub">Loading…</small>Family</h1>
    <button class="ib new-plan" data-act="add" aria-label="Add event, note or task"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span class="sync" id="sync"><i></i><span>Connecting</span></span>
+ <button class="ib bell" id="bell" data-act="tab" data-tab="alerts" aria-label="Sign-up updates"><svg class="ic" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><i hidden></i></button>
  <button class="ib" data-act="tab" data-tab="search" aria-label="Search everything"><svg class="ic" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4"/></svg></button>
  <button class="av" id="meBtn" data-act="house" aria-label="Household and settings" style="background:#9a8a80">?</button>
 </header>
@@ -471,6 +472,9 @@ body.nightmode .fab,body.gate .fab,body.gate .nav,body.gate .top .ib,body.gate .
 .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 @media(max-width:570px){.top .new-plan{display:none}}
 .claim{min-height:44px;padding:0 14px}
+.bell{position:relative}.bell i{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:999px;background:var(--tom);color:#fff;font:600 11px/19px Poppins,sans-serif;text-align:center;padding:0 5px}.bell i[hidden]{display:none}
+.toast{width:max-content}.toast button{flex:none}#news .pth{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}#news .pth h2{margin:0;font-size:20px}#news .pill{flex:none}
+.nws{border-top:1px solid var(--line);padding:11px 0;display:block;width:100%;text-align:left}.nws:first-of-type{border-top:0}.nws b,.nws small{display:block;overflow-wrap:anywhere}.nws small{color:var(--soft);font-size:14px;margin-top:2px}.nws.cancelled b{color:var(--tom)}
 .sec h2 .bdg{font:500 12px var(--mono);font-style:normal;display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:var(--ink);color:var(--bg);padding:0 7px;letter-spacing:0}
 .next .who.need{color:light-dark(#8a3d55,#f0b8c8)}
 .ql{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-bottom:10px}
@@ -619,7 +623,7 @@ function vToday(){const t=today(),d=pd(t);head(fmtD(t),'Family');
  const lg=Object.values(S.log).filter(l=>l.by!==me&&Date.now()-l.at<4*864e5).sort((a,b)=>b.at-a.at).slice(0,5);
  if(new Date().getHours()>=16)h+=handoffHtml(true);
  if(lg.length)h+=`<div class="sec"><h2>Latest changes</h2></div><div class="feed">${lg.map(l=>`<div><strong>${esc(nmx(l.by))}</strong> ${esc(l.t)} · ${ago(l.at)}</div>`).join('')}</div>`;
- return pinnedHtml()+(nx||'<section class="next"><div class="lab"><span>Up next</span></div><h3>Nothing else scheduled</h3><div class="pl">Tap + to add a plan.</div></section>')+h}
+ return pinnedHtml()+newsBox(true)+(nx||'<section class="next"><div class="lab"><span>Up next</span></div><h3>Nothing else scheduled</h3><div class="pl">Tap + to add a plan.</div></section>')+h}
 /* ---------- pinned to-do lists, first thing on the Family home screen ---------- */
 let pinDone={},pinAll={};
 const isTodo=n=>/class="cl"/.test(n.body||'')||/\bto.?dos?\b|check ?list/i.test(n.title||'');
@@ -1201,7 +1205,7 @@ function importWatch(list){const seen=new Set(((S.blog._seen||{}).ids)||[]);cons
 
 /* ---------- more: hub + extra views ---------- */
 const MISC=ty=>Object.entries(S.misc).filter(([,v])=>v&&v.ty===ty);
-const XV={rhythm:vRhythm,care:vCare,search:vSearch,bags:vBags,hub:vHub,night:vNight,sounds:vSounds,shifts:vShifts,milk:vMilk,gear:vGear,doctor:vDoctor,milestones:vMs,lu:vLu,chores:vChores,pantry:vPantry,visitors:vVisitors,outings:vOutings,date:vDate,leave:vLeave,recap:vRecap,handoff:vHandoff,export:vExport};
+const XV={rhythm:vRhythm,care:vCare,search:vSearch,bags:vBags,hub:vHub,night:vNight,sounds:vSounds,shifts:vShifts,milk:vMilk,gear:vGear,doctor:vDoctor,milestones:vMs,lu:vLu,chores:vChores,pantry:vPantry,visitors:vVisitors,outings:vOutings,date:vDate,leave:vLeave,recap:vRecap,handoff:vHandoff,export:vExport,alerts:vAlerts};
 const back=`<button class="lnk" data-act="tab" data-tab="hub" style="color:var(--tomd);font-weight:600;min-height:44px;padding:0">‹ More</button>`;
 const HUBI=JSON.parse('{"tasks": ["list", "rose"], "baby": ["baby", "sage"], "night": ["moon", "plum"], "sounds": ["wave", "sky"], "handoff": ["users", "honey"], "shifts": ["clock", "plum"], "milk": ["bottle", "sky"], "gear": ["shirt", "sage"], "doctor": ["heart", "rose"], "milestones": ["star", "honey"], "lu": ["potty", "honey"], "chores": ["check", "sage"], "pantry": ["cart", "honey"], "visitors": ["house", "rose"], "outings": ["map", "sage"], "date": ["heart", "plum"], "leave": ["spark", "sky"], "recap": ["chart", "rose"], "say": ["mic", "rose"], "export": ["down", "sky"], "house": ["gear", "plum"], "bags": ["list", "honey"]}');
 HUBI.notes=["note","plum"];const HUB=[['Our twelve weeks',[['rhythm','Family rhythm','Daily & weekly plans, toys, books and outings'],['care','Circle of care','The First 40 Days, Elena and helper visits']]],['Every day',[['notes','Notes','Your family notebook'],['tasks','Lists','Tasks, groceries, meals, bills'],['baby','Baby log','Feeds, diapers, sleep plan'],['night','Night mode','Big dim buttons for 3am'],['sounds','Sleep sounds','White noise, shush, rain'],['handoff','Tomorrow','Who’s covering what'],['bags','Checklists','Diaper bag, hospital bag']]],
@@ -1928,12 +1932,40 @@ async function refreshHelpers(){if(!F40||!serverReady)return;const F=F40.S,ev=[]
  for(const[u,p]of Object.entries(F.people||{}))for(const it of p.items||[]){if(!it||!it.date)continue;if(it.needId)taken[it.needId]=(taken[it.needId]||0)+1;const meal=it.kind==='meal',st=it.start||(meal?'17:00':'');
   ev.push({i:'s_'+u+'_'+it.id,t:(meal?'🥘 ':'')+who(u)+': '+(meal?(it.dish||((F40.MEALTYPES[it.mealType]||'Meal')+' drop-off')):(it.title||(F40.CATS[it.cat]||{}).label||'Help')),d:it.date,...(st?{s:st,e:endT(st,meal?30:it.dur)}:{a:1}),c:'First 40 Days',n:String(it.note||'').slice(0,400)})}
  for(const n of F.needs||[]){if(!n.date||(+n.spots||1)-(taken[n.id]||0)<=0)continue;ev.push({i:'n_'+n.id,t:'Needs a helper: '+(n.title||(F40.CATS[n.cat]||{}).label||'Help'),d:n.date,...(n.start?{s:n.start,e:endT(n.start,n.dur)}:{a:1}),c:'First 40 Days',n:String(n.note||'').slice(0,400)})}
- const key=JSON.stringify(ev);if(key===lastHelp)return;lastHelp=key;helperFeed={cal:'first40days',name:'First 40 Days',color:'#B0705A',events:ev,at:Date.now()};addHelperFeed();
+ const key=JSON.stringify([ev,newsL()]);if(key===lastHelp)return;lastHelp=key;drawBell();helperFeed={cal:'first40days',name:'First 40 Days',color:'#B0705A',events:ev,at:Date.now()};addHelperFeed();
  const su=ev.filter(e=>e.i[0]==='s').length,op=ev.length-su;helperStatus=su+' sign-up'+(su===1?'':'s')+' · '+op+' request'+(op===1?'':'s')+' still open · live from the helper page';schedRender()}
 function f40Open(days=7){return(helperFeed?helperFeed.events:[]).filter(e=>e.i[0]==='n'&&e.d>=today()&&e.d<=addD(today(),days)).sort((a,b)=>(a.d+(a.s||'')).localeCompare(b.d+(b.s||'')))}
 function helpReqHtml(){const L=f40Open(21);
  return`<div class="sec"><h2>Open requests</h2><button class="lnk" data-help="new">+ Ask for help</button></div>`+(L.length?L.map(e=>`<button class="care-row" data-help="edit"><span class="date-tile"><small>${MN[pd(e.d).getMonth()]}</small><b>${pd(e.d).getDate()}</b></span><span><b>${esc(e.t.replace(/^Needs a helper: /,''))}</b><small>${DN[dow(e.d)]}${e.s?' · '+esc(fmtT(e.s))+(e.e?'–'+esc(fmtT(e.e)):''):''} · <span class="on2">Still open</span></small></span>${ic('chev')}</button>`).join(''):'<div class="empty">'+ic('check')+'Every request on the helper page is covered.</div>')}
 function helperHtml(){return''}
+/* ----- sign-up updates: who signed up for what, what changed, who cancelled ----- */
+function newsL(){try{return F40&&F40.news?F40.news():[]}catch(e){return[]}}
+function drawBell(){const b=$('#bell'),n=newsL().length;if(!b)return;const i=b.querySelector('i');i.hidden=!n;i.textContent=n>99?'99+':n;b.setAttribute('aria-label','Sign-up updates'+(n?', '+n+' new':''))}
+function newsRow(n){const verb={new:'signed up',changed:'changed their sign-up',cancelled:'cancelled'}[n.type],w=(d,s)=>relD(d)+(s?' at '+fmtT(s):'');
+ return`<button class="nws ${n.type}" data-calendar="shift" data-date="${esc(n.d)}"><b>${esc(n.who)} ${verb}</b><small>${esc(n.what)} · ${esc(w(n.d,n.s))}${n.type==='changed'&&(n.was.d!==n.d||n.was.s!==n.s)?' (was '+esc(w(n.was.d,n.was.s))+')':''}${n.type==='changed'&&n.was.what!==n.what?' (was '+esc(n.was.what)+')':''}${n.type==='new'&&n.at?' · '+ago(n.at):''}</small></button>`}
+function newsBox(compact){const L=newsL();if(!L.length)return compact?'':'<div class="empty">'+ic('check')+'You’re caught up. New sign-ups, changes and cancellations show here.</div>';
+ return`<section class="box" id="news"><div class="pth"><h2>Sign-up updates</h2><button class="pill t" data-news="ok">Got it</button></div>${(compact?L.slice(0,4):L).map(newsRow).join('')}${compact&&L.length>4?`<button class="lnk" data-act="tab" data-tab="alerts">Show ${L.length-4} more</button>`:''}</section>`}
+function vAlerts(){head('Helpers','Sign-ups');return newsBox(false)+pushBox()+helperList(false)}
+/* phone alerts: this phone's address is kept in the private Family area, and push_signups.py sends to it */
+function pushId(){try{return localStorage.getItem('f40-push')||''}catch(e){return''}}
+function setPushId(v){try{v?localStorage.setItem('f40-push',v):localStorage.removeItem('f40-push')}catch(e){}}
+function pushOn(){const r=S.misc[pushId()];return!!(r&&r.uid===myUid&&HOST&&HOST.Notification&&HOST.Notification.permission==='granted')}
+function pushBox(){const k=S.misc.pushkey,can=!!(HOST&&HOST.PushManager&&HOST.Notification&&HOST.navigator.serviceWorker),on=pushOn();
+ const [t,x,b]=on?['✓ Alerts are on for this phone','You’ll get an alert when someone signs up, changes or cancels, even with the app closed.','<button class="pill o" data-news="off">Turn off</button>']
+  :!can?['Get alerts on this phone','Open this app from its Home Screen icon to turn alerts on. In Safari: Share, then Add to Home Screen.','']
+  :!(k&&k.pub)?['Phone alerts are being set up','Check back here later today. Updates on this page already work.','']
+  :HOST.Notification.permission==='denied'?['Alerts are blocked on this phone','Allow them in your phone’s Settings, under Notifications, then come back here.','']
+  :['Get alerts on this phone','Get an alert when someone signs up, changes or cancels, even with the app closed. Do this once on each phone.','<button class="pill t" data-news="on">Turn on alerts</button>'];
+ return`<div class="sec"><h2>Phone alerts</h2></div><div class="box"><b>${t}</b><p class="muted" style="margin:4px 0 10px">${x}${on||b?' Phone alerts can run late. This page is always up to date.':''}</p>${b}</div>`}
+async function pushStart(){const key=Uint8Array.from(atob(S.misc.pushkey.pub.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ if(await HOST.Notification.requestPermission()!=='granted'){render();return toast('Alerts weren’t allowed on this phone')}
+ const reg=await Promise.race([HOST.navigator.serviceWorker.ready,pause(8000).then(()=>{throw Error('no worker')})]);
+ const sub=JSON.stringify(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})),id='push_'+gh(sub);
+ await put('misc',id,{ty:'push',uid:myUid,sub,at:Date.now()});if(!S.misc[id])throw Error('not saved');setPushId(id);render();toast('Alerts are on for this phone')}
+async function pushStop(){const id=pushId();try{const reg=await HOST.navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}if(S.misc[id])del('misc',id);setPushId('');render();toast('Alerts are off for this phone')}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-news]');if(!b)return;b.disabled=true;
+ try{if(b.dataset.news==='ok')await F40.newsSeen();else if(b.dataset.news==='on')await pushStart();else await pushStop()}
+ catch(x){b.disabled=false;toast(b.dataset.news==='ok'?'Couldn’t save that. Try again.':'Couldn’t turn alerts on. Try again.')}});
 async function shareInvite(){const link=helpLink;try{if(navigator.share)await navigator.share({title:'The First 40 Days',text:'Sign up for a meal, a visit or other help for our family.',url:link});else{await navigator.clipboard.writeText(link);toast('Helper link copied')}}catch(e){if(e&&e.name!=='AbortError')toast('Copy didn’t work here — it’s the same link as your QR code')}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-help]');if(!b)return;e.preventDefault();const a=b.dataset.help;
  if(a==='new')F40.close('elena');else if(a==='edit')F40.close('schedule');else if(a==='preview'||a==='back')F40.close();else if(a==='admins')F40.close('elena');
@@ -1942,7 +1974,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-help
 /* ----- who can be here ----- */
 function gateHtml(){head('Private','Family');if(F40&&F40.S&&F40.S.isAdmin)return`<section class="welcome-card meal-welcome"><h2>Family isn’t switched on yet</h2><p>You’re signed in, but the database turned this area down. Either the new database rules haven’t been published in Firebase yet, or your email still needs verifying. Once that’s done, close the app and open it again.</p><div class="welcome-actions"><button class="pill t" data-help="back">Back to the helper page</button></div></section>`;return`<section class="welcome-card meal-welcome"><h2>This part is just for Elena and Patrick</h2><p>${FBX?'Sign in on the helper page with a manager account and the Family tab will appear.':'Open this from The First 40 Days page.'}</p>${F40?'<div class="welcome-actions"><button class="pill t" data-help="back">Back to the helper page</button></div>':''}</section>`}
 function setDemoBar(){const el=$('#demobar');if(!el||!F40)return;el.hidden=false;const html=`<div><button data-help="back" aria-label="Back to the helper page">‹ Helper page</button></div><span>Family · private to Elena &amp; Patrick${DEMO?' · sample data':''}</span>`;if(el.innerHTML!==html)el.innerHTML=html}
-function shareBox(){const rows=[['Household data',mode==='live'?(DEMO?'Simulated in this demo — nothing is saved':'Connected · same Firebase project as the sign-ups'):'Connecting…'],['Who can open Family','Elena, Patrick and managers you add — enforced by the database rules'],['Helper sign-ups','Live from the helper page'],['Google Calendar','Not connected'],['Phone alerts','Not available — use “Add to my calendar” on a plan']];
+function shareBox(){const rows=[['Household data',mode==='live'?(DEMO?'Simulated in this demo — nothing is saved':'Connected · same Firebase project as the sign-ups'):'Connecting…'],['Who can open Family','Elena, Patrick and managers you add — enforced by the database rules'],['Helper sign-ups','Live from the helper page'],['Google Calendar','Not connected'],['Sign-up alerts',pushOn()?'On for this phone':'Off on this phone. Tap the bell to turn them on']];
  return`<div class="sec"><h2>Sign-in & sharing</h2></div><div class="box"><p style="margin:4px 0 10px">Family uses the same sign-in as the helper page. Helpers who open the link or scan the QR code never see this area or anything stored in it.</p><div class="chips"><button class="pill o" data-help="invite">Share helper link</button><button class="pill o" data-help="admins">Manage who can open Family</button></div></div>
  <div class="sec"><h2>Connections</h2></div><div class="box plist">${rows.map(([a,b])=>`<div class="prow"><span class="pn"><b>${a}</b><small>${esc(b)}</small></span></div>`).join('')}</div>`}
 function halfTyped(){return[...document.querySelectorAll('#view input,#view textarea')].some(el=>!/^(checkbox|radio|range|button|submit|file|search)$/.test(el.type)&&el.value!==el.defaultValue)} // something typed but not saved: don't redraw over it
@@ -1960,7 +1992,7 @@ function check(){const ok=!!(F40.S&&F40.S.isAdmin&&F40.S.me&&F40.S.me.id);
   for(const c of COLS)unsubs.push(FBX.db.collection(ROOT+c).onSnapshot(q=>onCol(c,q),e=>{console.warn('family',c,e&&e.code);if(!serverReady){authState='signin';render()}else{writeFailed=true;setSync()}}))}
  else if(!ok&&(unsubs.length||!authState)){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];for(const c of COLS)S[c]={};serverReady=false;loaded={};db=null;me=null;myUid=null;mode='connecting';authState='signin';while(stack.length){const s=stack.pop();s.close=null;s.el.remove()}render()}
  if(ok&&serverReady)refreshHelpers()}
-if(F40&&FBX){F40.subs.push(check);setDemoBar();check()}else{authState='signin';render()}
+if(F40&&FBX){F40.subs.push(check);F40.say=t=>{drawBell();toast(t,'See',()=>F40.show('alerts'))};F40.show=t=>{while(stack.length){const s=stack.pop();s.close=null;s.el.remove()}tab=t;window.scrollTo(0,0);render()};setDemoBar();check()}else{authState='signin';render()}
 function afterLoad(){if(Object.values(S.blog).some(x=>x&&x.k))setTimeout(maybeNight,400);if(!Object.values(S.people).some(p=>p.kind==='adult'))return startForm();
  const m=Object.entries(S.people).find(([,p])=>p.uid===myUid);if(m)setMe(m[0]);else whoami();render()}
 

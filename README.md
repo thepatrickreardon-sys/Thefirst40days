@@ -14,4 +14,5 @@ One link where friends and family sign up to help, plus a private Family area fo
 | `sw.js` | Lets the app open without a connection |
 | `build_ics.py`, `fetch_firestore.py` | Build the public calendar feed |
 | `private_calendar.py` | Builds the optional private Family calendar |
+| `push_signups.py` | Sends phone alerts to Elena and Patrick when someone signs up, changes or cancels |
 | `tests/` | Runs the app with made-up data and tries to break it |
