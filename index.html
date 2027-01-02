@@ -325,7 +325,7 @@ section{margin-top:26px}
 .signed{font-size:14px;color:var(--muted);background:#F4F3F8;border-radius:12px;padding:10px 12px}
 
 /* sheet */
-.sheet-wrap{position:fixed;inset:0;z-index:60;display:none}
+.sheet-wrap{position:fixed;inset:0;z-index:95;display:none}
 .sheet-wrap.show{display:block}
 .sheet-bg{position:absolute;inset:0;background:rgba(23,21,23,.38);animation:fade .2s ease}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:#FFFFFF;border-radius:26px 26px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1);box-shadow:0 -10px 40px rgba(0,0,0,.15)}
@@ -347,7 +347,7 @@ section{margin-top:26px}
 .calbtn svg{width:16px;height:16px}
 
 /* toast */
-.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14.5px;font-weight:500;opacity:0;pointer-events:none;transition:all .25s;z-index:80;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14.5px;font-weight:500;opacity:0;pointer-events:none;transition:all .25s;z-index:100;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 
@@ -562,6 +562,8 @@ function formWarn(f,x){const box=f.querySelector(".clashbox");if(!box)return nul
   box.innerHTML=h;if(was&&f.okclash)f.okclash.checked=true;return cl}
 function formItem(f){const fd=new FormData(f),k=f.dataset.form;
   if(k==="claim"){const n=S.needs.find(x=>x.id===fd.get("id"));return n?{id:"_new",kind:"help",needId:n.id,cat:n.cat,date:n.date,start:n.start,dur:+n.dur||60}:null}
+  if(k==="assign"){const c=String(fd.get("cat")||"other"),n=c.startsWith("need:")&&S.needs.find(x=>x.id===c.slice(5)),u=String(fd.get("uid")||""),was=u&&S.people[u]&&(S.people[u].items||[])[0];
+    return{id:was?was.id:"_new",uid:u||"_new",kind:"help",cat:n?n.cat:c.startsWith("need:")?"other":c,...(n&&n.date===fd.get("date")?{needId:n.id}:{}),date:fd.get("date"),start:fd.get("start"),dur:+fd.get("dur")||60}}
   if(k==="help")return{id:"_new",kind:"help",cat:fd.get("cat")||"other",date:fd.get("date"),start:fd.get("start"),dur:+fd.get("dur")||60};return null}
 function clashSection(){const t=today();const ps=allLuClashes().filter(p=>p[0].date>=t&&(S.isAdmin||p.some(x=>x.uid===S.me.id)));if(!ps.length)return"";
   return`<section><div class="card" style="border:2px solid #E8A398;background:#FDF3F3"><h3 style="color:#9B2C1F">⚠️ Talulah is double-booked</h3><p class="small muted" style="margin:4px 0 10px">Two people signed up for time with Talulah at the same time. Sort out who has her, then one of them can cancel or change.</p><div class="stack">${ps.map(([a,b])=>`<div class="rn clash" style="margin:0">${fmtDate(a.date,{weekday:"short",month:"short",day:"numeric"})}: <b>${esc(nameOf(a.uid))}</b> ${fmtRange(a.start,a.dur)} and <b>${esc(nameOf(b.uid))}</b> ${fmtRange(b.start,b.dur)}</div>`).join("")}</div></div></section>`}
@@ -784,7 +786,7 @@ function myCalCard(compact){
 /* ---------- UI bits ---------- */
 function toast(m,ms=2600){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),ms)}
 function openSheet(html){$("#sheet").innerHTML=html;$("#sheetWrap").classList.add("show");document.body.style.overflow="hidden";$("#sheet").scrollTop=0}
-function closeSheet(){$("#sheetWrap").classList.remove("show");document.body.style.overflow=""}
+function closeSheet(){$("#sheetWrap").classList.remove("show");document.body.style.overflow=$("#familyWrap").hidden?"":"hidden"}
 const NAVICONS={
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   schedule:ICON_G.replace('stroke-width="2"','stroke-width="1.9"'),
@@ -939,8 +941,9 @@ function dayMenu(d){
   if(openNeeds.length){h+=`<div class="dm-sub">Elena could use</div>`;
     h+=openNeeds.map(n=>{const c=catInfo(n.cat);return`<div class="dm-open ${n.priority?"pri":""}"><span style="font-size:20px">${c.icon}</span><div class="tx"><b>${n.priority?"★ ":""}${esc(n.title||c.label)}</b><span>${fmtRange(n.start,n.dur)}</span></div><button class="btn ${n.priority?"primary":"soft"} sm" data-act="claim" data-id="${esc(n.id)}">I'll do it</button></div>`}).join("");}
   if(its.length){h+=`<div class="dm-sub">Already helping</div>`+its.map(i=>{const m=i.kind==="meal",c=m?MEAL:(catInfo(i.cat));
-    return`<div class="dm-line"><span>${c.icon}</span><span><b>${esc(nameOf(i.uid))}</b> · ${esc(m?(i.dish||MEALTYPES[i.mealType]):(i.title||c.label))}${!m&&luClashes(i).length?' <b style="color:#B3261E">⚠️ double-booked</b>':""}</span><span class="tm">${m?"~"+fmtTime(i.start||"17:00"):fmtTime(i.start)}</span></div>`}).join("")}
+    return`<div class="dm-line"><span>${c.icon}</span><span><b>${esc(nameOf(i.uid))}</b> · ${esc(m?(i.dish||MEALTYPES[i.mealType]):(i.title||c.label))}${!m&&luClashes(i).length?' <b style="color:#B3261E">⚠️ double-booked</b>':""}</span><span class="tm">${m?"~"+fmtTime(i.start||"17:00"):fmtTime(i.start)}${S.isAdmin&&i.uid!==S.me.id&&d>=t?` <button class="linkbtn" style="margin-left:8px" data-act="textfor" data-uid="${esc(i.uid)}" data-id="${esc(i.id)}" aria-label="Text ${esc(nameOf(i.uid))}">Text</button>`:""}</span></div>`}).join("")}
   const fc=famOn(d);if(fc.length)h+=`<div class="dm-sub">Already busy</div>`+fc.map(c=>`<div class="dm-line"><span>${c.who==="lu"?"🎒":"👶"}</span><span>${busyName(c)}</span><span class="tm">${fmtRange(c.start,c.dur)}</span></div>`).join("");
+  if(S.isAdmin&&d>=t)h+=`<button class="btn primary block" style="margin:14px 0 4px" data-act="assign" data-date="${d}">＋ Sign someone up</button>`;
   h+=`<div class="dm-sub">What would you like to do?</div><div class="tiles">`;
   if(S.settings.meals.enabled&&openMeals.length)h+=`<button class="tile meal" data-act="meal" data-date="${d}" data-type="${openMeals[0].type}"><span class="ti">${MEAL.icon}</span>Bring a meal</button>`;
   if(S.settings.meals.enabled&&S.isAdmin&&d>=t)h+=`<button class="tile meal" data-act="mealfor" data-date="${d}"><span class="ti">💬</span>Add a texted meal</button>`;
@@ -1062,7 +1065,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Jan 1 · v26";
+const APP_VER="Jan 1 · v27";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1242,9 +1245,43 @@ function mealSheet(date,type){
 function mealText(name,i){const m=S.settings.meals;return[`Hi ${name}! You're on our meal calendar for ${MEALTYPES[i.mealType].toLowerCase()} on ${fmtDate(i.date,{weekday:"long",month:"long",day:"numeric"})}, drop-off around ${fmtTime(i.start||"17:00")}${i.dish?` (${i.dish})`:""}. Thank you! 💛`,m.allergies?"Allergies: "+m.allergies:"",S.settings.address?"Address: "+S.settings.address:"",m.instructions?"Drop-off: "+m.instructions:"","See the calendar here: "+SITE].filter(Boolean).join("\n\n")}
 const smsLink=(phone,body)=>`sms:${String(phone||"").replace(/(?!^\+)[^\d]/g,"")}?&body=${encodeURIComponent(body)}`;
 const MEALTIME={breakfast:"08:00",lunch:"12:00",dinner:"17:00"};
+/* ---------- Elena or Patrick signs someone up ---------- */
+// Saved as its own "people" entry, like a texted meal, so everyone sees it and the person's own phone is never touched.
+function assignSheet(date,u){
+  if(!S.isAdmin||!guardWrite())return;
+  const old=u&&S.people[u],it=old&&(old.items||[])[0];if(u&&!it){toast("That sign-up was already removed.");return}
+  const t=today(),on=it?it.date:date||upcomingDays()[0],ds=upcomingDays();if(!ds.includes(on)){ds.push(on);ds.sort()}
+  const asks=S.needs.filter(n=>n.date===on&&isOpen(n)).sort((a,b)=>(b.priority?1:0)-(a.priority?1:0)||a.start.localeCompare(b.start));
+  const names=[...new Map(knownNames().concat(Object.values(S.members||{}).filter(m=>!OWNER_EMAILS.includes(String(m.email||"").toLowerCase())).map(m=>String(m.name||"").trim()).filter(Boolean)).map(n=>[normName(n),n])).values()].filter(n=>normName(n)!==normName(mine().name)).sort((a,b)=>a.localeCompare(b));
+  const cat=it?it.cat:"talulah",opt=(v,ic,l,h,ck)=>`<label class="catopt"><input type="radio" name="cat" value="${esc(v)}" ${ck?"checked":""}><span class="ci">${ic}</span><span class="cl">${esc(l)}</span>${h?`<span class="ch">${esc(h)}</span>`:""}</label>`;
+  openSheet(sheetHead(it?"Change this sign-up":"Sign someone up",fmtDate(on,{weekday:"long",month:"long",day:"numeric"}))+
+  `<form novalidate data-form="assign" class="form">${it?`<input type="hidden" name="uid" value="${esc(u)}">`:""}
+   <div class="field"><label class="lbl">Who?</label><input name="pname" required maxlength="60" autocomplete="off" placeholder="Their name" value="${esc(it?old.name:"")}"></div>
+   ${!it&&names.length?`<div class="namechips">${names.map(n=>`<button type="button" class="dish" data-act="fillname" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
+   <div><label class="lbl">What are they doing?</label><div class="catgrid">${!it?asks.map(n=>opt("need:"+n.id,n.priority?"★":catInfo(n.cat).icon,n.title||catInfo(n.cat).label,"You asked for this · "+fmtRange(n.start,n.dur))).join(""):""}${!it&&S.settings.meals.enabled?`<button type="button" class="catopt" data-act="mealfor" data-date="${on}" style="font:inherit;color:inherit;text-align:left"><span class="ci">${MEAL.icon}</span><span class="cl">Bring a meal</span></button>`:""}${PICK_CATS.map(([k,c])=>opt(k,c.icon,c.label,"",k===cat)).join("")}</div></div>
+   <div class="field"><label class="lbl">In a few words <span class="opt">optional</span></label><input name="title" maxlength="80" placeholder="e.g. Playground with Talulah" value="${esc(it?it.title:"")}"></div>
+   <div class="two"><div class="field"><label class="lbl">Day</label><select name="date">${ds.map(d=>`<option value="${d}" ${d===on?"selected":""}>${fmtDate(d)}${d===t?" (today)":""}</option>`).join("")}</select></div><div class="field"><label class="lbl">Start time</label>${timeSelect("start",it?it.start:"10:00")}</div></div>
+   <div><label class="lbl">For how long?</label>${durChips("dur",it?it.dur:120)}</div>
+   <div class="clashbox"></div>
+   <div class="field"><label class="lbl">Note <span class="opt">optional · everyone can see it</span></label><textarea name="note" rows="2" maxlength="400">${esc(it?it.note:"")}</textarea></div>
+   <button class="btn primary block" type="submit">${it?"Save changes":"Put it on the schedule"}</button></form>`);refreshWarn($('#sheet form[data-form="assign"]'))}
+// Already down for the same thing at that time? Then offer the text instead of adding them twice.
+function assignDup(f){const x=formItem(f),n=normName(f.pname.value);return f.uid?null:allItems().find(i=>i.uid!==f._uid&&i.kind!=="meal"&&i.cat===x.cat&&normName((S.people[i.uid]||{}).name)===n&&overlaps(i,x))}
+function helpText(name,i){const a=S.settings.address;return[`Hi ${name}! You're signed up to help on ${fmtDate(i.date,{weekday:"long",month:"long",day:"numeric"})}, ${fmtRange(i.start,i.dur)}: ${i.title||catInfo(i.cat).label}. Thank you! 💛`,i.note&&isTexted(i.uid)?"Note: "+i.note:"",a?"Address: "+a:"","See the schedule here: "+SITE].filter(Boolean).join("\n\n")}
+const textOf=(name,i)=>i.kind==="meal"?mealText(name,i):helpText(name,i);
+// A phone number this person gave when they signed up themselves, if any. Only managers can read these.
+const phoneFor=(u,name)=>(S.contacts[u]||{}).phone||Object.entries(S.people).filter(([k,p])=>normName(p.name)===normName(name)&&(S.contacts[k]||{}).phone).map(([k])=>S.contacts[k].phone)[0]||"";
+function textSheet(name,i,top){const ph=phoneFor(i.uid,name),body=textOf(name,i),m=i.kind==="meal";
+  openSheet(sheetHead(top||"Text "+esc(name),`${esc(name)} · ${esc(whatOf(i))} · ${fmtDate(i.date)}, ${m?"around "+fmtTime(i.start||"17:00"):fmtRange(i.start,i.dur)}`)+
+  `<div class="form"><div class="note"><h4>Your text</h4><p style="white-space:pre-line;overflow-wrap:anywhere">${esc(body)}</p></div>
+   <div class="field"><label class="lbl">Their phone <span class="opt">optional · or pick them in Messages</span></label><input id="smsTo" type="tel" maxlength="30" autocomplete="off" value="${esc(ph)}" data-body="${esc(body)}"></div>
+   <a class="btn primary block" id="smsGo" style="white-space:normal" href="${esc(smsLink(ph,body))}">💬 Text ${esc(name)}</a><p class="small muted" style="margin:0;text-align:center">Opens Messages with this written. You just tap send.</p>
+   <div class="calrow center">${isTexted(i.uid)?`<button class="btn soft" data-act="mealfor" data-uid="${esc(i.uid)}">Change</button>`:""}<button class="btn ghost" data-act="close">${top?"Done":"Close"}</button></div></div>`)}
+document.addEventListener("input",e=>{if(e.target.id==="smsTo")$("#smsGo").href=smsLink(e.target.value,e.target.dataset.body)});
+function textFor(u,id){const p=S.people[u],i=p&&(p.items||[]).find(x=>x.id===id);if(!S.isAdmin)return;if(!i){toast("That sign-up was already removed.");return}textSheet(p.name||"there",{...i,uid:u})}
 function mealForSheet(date,u){
   if(!S.isAdmin||!guardWrite())return;
-  const old=u&&S.people[u],it=old&&(old.items||[])[0];if(u&&!it){toast("That meal was already removed.");return}
+  const old=u&&S.people[u],it=old&&(old.items||[])[0];if(it&&it.kind!=="meal")return assignSheet(null,u);if(u&&!it){toast("That meal was already removed.");return}
   const t=today(),first=mealSlots().find(s=>s.date>=t&&!mealFor(s.date,s.type)),types=S.settings.meals.types||[];
   const on=it?it.date:date||(first&&first.date)||upcomingDays()[0],type=it?it.mealType:(first&&first.date===on&&first.type)||types.find(k=>!mealFor(on,k))||types[0]||"dinner";
   const ds=upcomingDays();if(it&&!ds.includes(on))ds.unshift(on);
@@ -1306,6 +1343,8 @@ document.addEventListener("click",async e=>{
   if(act==="prep")return prepSheet(a.dataset.k,a.dataset.o,a.dataset.free==="1");
   if(act==="prepjump"){const el=document.getElementById("prep-"+a.dataset.k);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});return}
   if(act==="pickdish"){const f=a.closest("form");if(f&&f.dish)f.dish.value=a.dataset.v;return}
+  if(act==="assign"){closePop();return assignSheet(a.dataset.date)}
+  if(act==="textfor"){closePop();return textFor(a.dataset.uid,a.dataset.id)}
   if(act==="mealfor")return mealForSheet(a.dataset.date,a.dataset.uid);
   if(act==="meal")return mealSheet(a.dataset.date,a.dataset.type);
   if(act==="claim")return claimSheet(a.dataset.id);
@@ -1330,7 +1369,7 @@ document.addEventListener("click",async e=>{
   if(act==="copyev"){const p=S.people[a.dataset.uid]||mine();const i=(p.items||[]).find(x=>x.id===a.dataset.id);if(i)copyText(evText(i),"Event details copied");return}
   if(act==="copyall"){const its=myAll().filter(i=>i.date>=today()).sort((x,y)=>(x.date+(x.start||"")).localeCompare(y.date+(y.start||"")));copyText(its.map(evText).join("\n\n"),"Your schedule is copied");return}
   if(act==="cancel"){const i=myAll().find(x=>x.id===a.dataset.id);if(!i)return;
-    if(i.linked&&isTexted(i.uid)){openSheet(sheetHead("Added from your text",`${esc(evInfo(i).title)} · ${fmtDate(i.date)}`)+`<p class="muted">Elena or Patrick put this one on the calendar for you. Text them if you need to change it and they'll take care of it.</p><button class="btn ghost block" data-act="close">OK</button>`);return}
+    if(i.linked&&isTexted(i.uid)){openSheet(sheetHead("Added for you",`${esc(evInfo(i).title)} · ${fmtDate(i.date)}`)+`<p class="muted">Elena or Patrick put this one on the calendar for you. Text them if you need to change it and they'll take care of it.</p><button class="btn ghost block" data-act="close">OK</button>`);return}
     if(i.linked){openSheet(sheetHead("Signed up somewhere else",`${esc(evInfo(i).title)} · ${fmtDate(i.date)}`)+`<p class="muted">You signed up for this from another phone or browser (or from Safari instead of the Home Screen icon), so it can only be cancelled there. Or just text Elena or Patrick and they'll take it off for you.</p><button class="btn ghost block" data-act="close">OK</button>`);return}
     openSheet(sheetHead("Cancel this?",`${esc(evInfo(i).title)} · ${fmtDate(i.date)}`)+`<p class="muted">It'll open back up so someone else can take it. Maybe send Elena a quick text too.</p><div class="calrow"><button class="btn primary" data-act="docancel" data-id="${esc(i.id)}">Yes, cancel it</button><button class="btn ghost" data-act="close">Keep it</button></div>`);return}
   if(act==="docancel"){const id=a.dataset.id;if(!guardWrite())return;a.disabled=true;try{await saveMine(d=>{d.items=d.items.filter(x=>x.id!==id);return d});closeSheet();toast("Cancelled — thanks for letting us know")}catch(_){a.disabled=false}return}
@@ -1351,10 +1390,10 @@ document.addEventListener("submit",async e=>{
   f.querySelectorAll(".err").forEach(x=>x.classList.remove("err"));
   const bad=[...f.querySelectorAll("input,select,textarea")].find(x=>!x.checkValidity()||(x.required&&!String(x.value).trim()));
   if(bad){bad.classList.add("err");bad.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>bad.focus(),250);
-    toast(bad.name==="pname"?(kind==="mealfor"?"Add who's bringing it ✍️":"Please add your name first ✍️"):bad.type==="email"?"Please enter a valid email":bad.type==="password"?"Password needs at least 6 characters":bad.name==="dish"?"Tell us what you're bringing":"Please fill in the highlighted box",3200);return}
-  if(kind==="help"||kind==="claim"){const x=formItem(f),cl=x?formWarn(f,x):null;
+    toast(bad.name==="pname"?(kind==="mealfor"?"Add who's bringing it ✍️":kind==="assign"?"Add their name first ✍️":"Please add your name first ✍️"):bad.type==="email"?"Please enter a valid email":bad.type==="password"?"Password needs at least 6 characters":bad.name==="dish"?"Tell us what you're bringing":"Please fill in the highlighted box",3200);return}
+  if(kind==="help"||kind==="claim"||(kind==="assign"&&!assignDup(f))){const x=formItem(f),cl=x?formWarn(f,x):null;
     if(cl&&cl.length&&!(f.okclash&&f.okclash.checked)){const b=f.querySelector(".clashbox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});toast("Talulah is already booked then — pick another time, or tick “Book it anyway”",4200);return}}
-  if(["help","claim","prep","meal","mealfor","profile","settings","meals","need"].includes(kind)&&!guardWrite())return;
+  if(["help","claim","prep","meal","mealfor","assign","profile","settings","meals","need"].includes(kind)&&!guardWrite())return;
   if(kind==="settings"&&f.born.checked&&!f.startDate.value){f.startDate.classList.add("err");f.startDate.scrollIntoView({behavior:"smooth",block:"center"});toast("Add the baby’s birthday too, so Day 1 is right",3500);return}
   const fd=new FormData(f);const btn=f.querySelector('[type="submit"]');let label="";if(btn){btn.disabled=true;label=btn.textContent;btn.textContent="Saving…"}
   try{
@@ -1380,10 +1419,17 @@ document.addEventListener("submit",async e=>{
       const item={id:f._iid||(f._iid=uid()),kind:"meal",mealType:type,date,start:fd.get("start"),dur:30,dish:String(fd.get("dish")||"").trim(),note:String(fd.get("note")||"").trim(),at:Date.now()};
       await saveMine(d=>{applyName(d,fd);return addOnce(d,item)});showOnMealTrain(date);const also=mealsFor(date,type).find(x=>x.uid!==S.me.id);if(also)toast(`${nameOf(also.uid)} just signed up for that meal too. You can cancel and pick another day.`,6000);successSheet(item,"Dinner is on you — thank you!".replace("Dinner",MEALTYPES[type]))}
     else if(kind==="mealfor"){const u=String(fd.get("uid")||"")||f._uid||(f._uid="txt-"+uid()),edit=fd.has("uid"),name=String(fd.get("pname")).trim().slice(0,60);
-      const item={kind:"meal",mealType:fd.get("mealType"),date:fd.get("date"),start:fd.get("start"),dur:30,dish:String(fd.get("dish")||"").trim(),note:String(fd.get("note")||"").trim(),at:Date.now()};
+      const item={kind:"meal",mealType:fd.get("mealType"),date:fd.get("date"),start:fd.get("start"),dur:30,dish:String(fd.get("dish")||"").trim(),note:String(fd.get("note")||"").trim(),at:Date.now(),by:S.me.id};
       await store.editPerson(u,d=>{const was=d.items[0];d.name=name;d.items=[{...item,id:was?was.id:u,at:was?was.at:item.at}];return d});
       showOnMealTrain(item.date);
       openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${edit?"Meal updated":"It's on the calendar!"}</h3><p class="muted">${esc(name)} · ${MEALTYPES[item.mealType]} · ${fmtDate(item.date,{weekday:"long",month:"long",day:"numeric"})}</p><p class="small muted">Everyone who opens the app can see it now.</p><a class="btn primary block" style="margin-top:20px;white-space:normal" href="${esc(smsLink(fd.get("tophone"),mealText(name,item)))}">💬 Text ${esc(name)}</a><p class="small muted" style="margin:8px 0 0">Opens your Messages with the text written and the app link in it. You just tap send.</p><div class="calrow center" style="margin-top:16px"><button class="btn soft" data-act="mealfor">Add another</button><button class="btn ghost" data-act="close">Done</button></div></div>`)}
+    else if(kind==="assign"){const edit=fd.has("uid"),u=String(fd.get("uid")||"")||f._uid||(f._uid="txt-"+uid()),name=String(fd.get("pname")).trim().slice(0,60),x=formItem(f);
+      const dup=assignDup(f);
+      if(dup){textSheet(name,dup,`${esc(name)} is already signed up`);return}
+      const ask=x.needId&&S.needs.find(n=>n.id===x.needId);if(ask&&!edit&&!isOpen(ask)&&!claimsFor(ask).some(c=>c.uid===u)){toast("Someone just took that one. Pick something else.",4000);return}
+      const item={kind:"help",cat:x.cat,title:String(fd.get("title")||"").trim(),date:x.date,start:x.start,dur:x.dur,note:String(fd.get("note")||"").trim(),at:Date.now(),by:S.me.id};if(x.needId)item.needId=x.needId;
+      await store.editPerson(u,d=>{const was=d.items[0];d.name=name;d.items=[{...item,...(was&&was.needId&&was.date===item.date&&was.cat===item.cat?{needId:was.needId}:{}),id:was?was.id:u,at:was?was.at:item.at}];return d});
+      textSheet(name,{...item,uid:u},edit?"Changes saved 💛":"It's on the schedule 💛")}
     else if(kind==="profile"){if(!guardWrite())return;await saveMine(d=>applyName(d,fd));toast("Saved")}
     else if(kind==="settings"){const s=clone(S.settings);["startDate","dueText","babyName","family","welcome","address","visitNotes","talulahNotes"].forEach(k=>s[k]=String(fd.get(k)||"").trim());s.born=fd.has("born");await store.setSettings(s);toast("Saved")}
     else if(kind==="meals"){const s=clone(S.settings);s.meals={enabled:fd.has("enabled"),types:fd.getAll("types"),every:+fd.get("every")||1};["dropoff","household","allergies","loves","avoid","instructions"].forEach(k=>s.meals[k]=String(fd.get(k)||"").trim());if(!s.meals.types.length)s.meals.types=["dinner"];await store.setSettings(s);toast("Meal train saved")}
@@ -1396,6 +1442,7 @@ document.addEventListener("submit",async e=>{
   }catch(err){if(!(err&&err._shown)){console.warn(err);toast("Something went wrong"+(err&&err.code?" ("+err.code+")":"")+" — please try again.",4500)}}finally{for(const b of[btn,...document.querySelectorAll(`form[data-form="${kind}"] [type="submit"]`)])if(b){b.disabled=false;if(label)b.textContent=label}}
 });
 document.addEventListener("change",e=>{const r=e.target;if(r.name==="mealType"&&r.form&&r.form.dataset.form==="mealfor")r.form.start.value=MEALTIME[r.value];
+  if(r.name==="cat"&&r.form&&r.form.dataset.form==="assign"&&r.value.startsWith("need:")){const n=S.needs.find(x=>x.id===r.value.slice(5)),f=r.form;if(n){f.date.value=n.date;f.start.value=n.start;f.title.value=n.title||"";const d=f.querySelector(`input[name="dur"][value="${+n.dur}"]`);if(d)d.checked=true}}
   if(r.name==="opt"&&r.dataset.dur){const d=r.form.querySelector(`input[name="dur"][value="${r.dataset.dur}"]`);if(d)d.checked=true}
   if(r.form&&r.name!=="okclash"&&["cat","date","start","dur"].includes(r.name))refreshWarn(r.form)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closePop()}});
@@ -1417,7 +1464,7 @@ function subscribeAdminData(){
 // Each manager's "already seen" list is private: family/main/misc/seen_<their id>.
 const seenPath=()=>"family/main/misc/seen_"+S.me.id;
 const whatOf=i=>i.kind==="meal"?(MEALTYPES[i.mealType]||"Meal")+(i.dish?": "+i.dish:""):(i.title||catInfo(i.cat).label);
-const signups=()=>allItems().filter(i=>i.id&&i.date&&i.date>=today()).map(i=>({k:i.id,uid:i.uid,who:(S.people[i.uid]||{}).name||"A helper",what:whatOf(i),d:i.date,s:i.start||"",dur:+i.dur||60,at:+i.at||0,meal:i.kind==="meal"}));
+const signups=()=>allItems().filter(i=>i.id&&i.date&&i.date>=today()).map(i=>({k:i.id,uid:i.uid,who:(S.people[i.uid]||{}).name||"A helper",what:whatOf(i),d:i.date,s:i.start||"",dur:+i.dur||60,at:+i.at||0,by:i.by||"",meal:i.kind==="meal"}));
 const packSeen=L=>({ty:"seen",at:Date.now(),items:Object.fromEntries(L.map(x=>[x.k,[x.who,x.what,x.d,x.s,x.dur]]))});
 const newsReady=()=>S.isAdmin&&S.live&&S.fresh&&S.seen!==undefined;
 // First time here: the last three days count as new, anything older as already known.
@@ -1425,7 +1472,8 @@ function startSeen(){if(!newsReady()||S.seen!==null)return;S.seen=packSeen(signu
 function news(){
   if(!newsReady()||!S.seen)return[];
   const old=S.seen.items||{},cur=signups(),have=new Set(allItems().map(i=>i.id)),out=[];
-  for(const x of cur){if(x.uid===S.me.id)continue;const o=old[x.k];
+  for(const x of cur){if(x.uid===S.me.id||x.by===S.me.id)continue; // not news if you did it yourself
+    const o=old[x.k];
     if(!o)out.push({...x,type:"new"});else if(o[1]!==x.what||o[2]!==x.d||o[3]!==x.s||o[4]!==x.dur)out.push({...x,type:"changed",was:{d:o[2],s:o[3],what:o[1]}})}
   for(const[k,o]of Object.entries(old))if(!have.has(k)&&o[2]>=today())out.push({k,type:"cancelled",who:o[0],what:o[1],d:o[2],s:o[3],dur:o[4],at:0});
   return out.sort((a,b)=>(a.type==="cancelled"?0:1)-(b.type==="cancelled"?0:1)||(a.d+a.s).localeCompare(b.d+b.s));
@@ -1486,13 +1534,13 @@ function boot(){
   };
   if(window.FB)go();else window.addEventListener("fb-ready",go,{once:true});
   if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});
-    navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.open==="signups"&&S.isAdmin){location.hash="#family";openFamily();if(F40.show)F40.show("alerts")}})}
+    navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.open==="signups"&&S.isAdmin){closeSheet();location.hash="#family";openFamily();if(F40.show)F40.show("alerts")}})}
 }
 /* ---------- Family (private household side) ---------- */
 // family.html runs in a frame on this same page and talks to Firebase through window.FB, so it shares this sign-in.
 // Its data lives under family/main/* and firestore.rules lets only managers read or write it.
 window.F40={get S(){return S},CATS,MEALTYPES,subs:[],link:location.origin+location.pathname,
-  news,newsSeen,
+  news,newsSeen,assign:assignSheet,text:textFor,
   ping(){for(const f of this.subs)try{f()}catch(_){}},
   close(tab){closeFamily();if(tab&&(tab!=="elena"||S.isAdmin)){S.tab=tab;render();window.scrollTo(0,0)}}};
 function openFamily(){

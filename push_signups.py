@@ -28,7 +28,7 @@ def signups(people, today):
                 what = (i.get("mealType") or "meal").capitalize() + (": " + i["dish"] if i.get("dish") else "")
             else:
                 what = i.get("title") or CATS.get(i.get("cat"), "Help")
-            out[i["id"]] = [p["data"].get("name") or "A helper", what, i["date"], i.get("start") or "", int(i.get("dur") or 60), p["id"]]
+            out[i["id"]] = [p["data"].get("name") or "A helper", what, i["date"], i.get("start") or "", int(i.get("dur") or 60), i.get("by") or p["id"]]
     return out
 
 
