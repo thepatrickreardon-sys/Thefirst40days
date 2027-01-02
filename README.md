@@ -11,6 +11,7 @@ One link where friends and family sign up to help, plus a private Family area fo
 | `index.html` | Helper page and Elena's tab |
 | `family.html` | Private Family area, opened inside the helper page |
 | `firestore.rules` | Who can read and write what. Changes only count once published in Firebase |
+| `ivy.js`, `wren.webp`, `nest.webp` | The ivy border, the opening bloom and the wrens |
 | `sw.js` | Lets the app open without a connection |
 | `build_ics.py`, `fetch_firestore.py` | Build the public calendar feed |
 | `private_calendar.py` | Builds the optional private Family calendar |

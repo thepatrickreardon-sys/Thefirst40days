@@ -443,12 +443,14 @@ a,.linkbtn,.prep-opt .go,.other-ways summary{color:var(--rose)}
 #familyWrap{position:fixed;inset:0;z-index:90;background:#f5f5f5;padding:env(safe-area-inset-top) 0 0}
 #familyWrap[hidden]{display:none}
 #familyFrame{display:block;width:100%;height:100%;border:0}
+.perch{position:absolute;pointer-events:none;display:block;height:auto}.ring{margin-top:30px}.ring .perch{width:56px;left:44px;bottom:calc(100% - 5px)}.cal.birdy{position:relative;margin-top:44px}.cal.birdy>.perch{width:50px;right:26px;bottom:calc(100% - 2px)}.success .big .wren{width:74px;height:auto;vertical-align:-8px;margin-right:4px}.foot .nest{display:block;width:min(250px,70%);height:auto;margin:0 auto 12px}
 nav.tabs button{min-width:0;position:relative}.nbadge{position:absolute;top:2px;left:calc(50% + 5px);min-width:18px;height:18px;border-radius:999px;background:var(--rose-d);color:#fff;font:600 11px/18px Poppins,sans-serif;text-align:center;padding:0 5px;letter-spacing:0}
 @media(max-width:640px){.mcal .pill.open{justify-content:center}.mcal .pill.open .pe{display:inline}.mcal .pill.open .pt{display:none}}
 @media(max-width:360px){.wrap{padding-left:12px;padding-right:12px}.cov{grid-template-columns:repeat(7,1fr)}.sec-h,.day-h{flex-wrap:wrap}.seg button{padding:6px 10px}.btn.sm{padding-left:10px;padding-right:10px}nav.tabs button span{font-size:8px;letter-spacing:.02em}}
 </style>
 </head>
 <body>
+<script src="ivy.js"></script>
 <div class="wrap">
   <header class="top">
     <div class="mark" role="img" aria-label="The First 40 Days"></div>
@@ -458,7 +460,7 @@ nav.tabs button{min-width:0;position:relative}.nbadge{position:absolute;top:2px;
   <nav class="tabs"><div class="in" id="tabs"></div></nav>
   <div id="banners"></div>
   <main id="main"><div class="loading"><div class="spin"></div>Gathering the schedule…</div></main>
-  <div class="foot">Made with love for Elena, Talulah &amp; the new little one.</div>
+  <div class="foot"><img class="nest" src="nest.webp" width="700" height="273" alt="" loading="lazy">Made with love for Elena, Talulah &amp; the new little one.</div>
 </div>
 <div class="sheet-wrap" id="sheetWrap"><div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="pop-arrow" id="popArrow"></div><div class="pop" id="pop" role="dialog"></div>
@@ -852,6 +854,7 @@ function mealOpenRow(d,t,opts={}){return`<div class="row c-honey open"><div clas
   <div class="ra"><button class="btn soft sm" data-act="meal" data-date="${d}" data-type="${t}">Bring it</button></div></div>`}
 
 /* ---------- views ---------- */
+const WREN=c=>`<img class="${c}" src="wren.webp" width="220" height="187" alt="">`;
 function hero(){
   const st=S.settings,t=today();let big,label,head,sub,pct=0;
   const loose=!st.born&&String(st.dueText||"").trim();
@@ -862,7 +865,7 @@ function hero(){
     else if(n<=40){big=String(n);label="of 40";pct=n/40;head=st.born?(st.babyName?`${esc(st.babyName)} is ${n===1?"brand new":n-1+" day"+(n===2?"":"s")+" old"}`:`Day ${n}`):`Day ${n}`;sub=`${40-n===0?"Last day of":40-n+" days left in"} our first 40 days.`}
     else{big="40";label="complete";pct=1;head="We made it 💛";sub="The first 40 days are done. Thank you for holding us up."}}
   const C=2*Math.PI*58;
-  return`<div class="card hero"><div class="ring"><svg width="136" height="136" viewBox="0 0 136 136">
+  return`<div class="card hero"><div class="ring">${WREN("perch")}<svg width="136" height="136" viewBox="0 0 136 136">
    <circle cx="68" cy="68" r="58" fill="none" stroke="#E6E4EE" stroke-width="10"/>
    <circle cx="68" cy="68" r="58" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/>
    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#9A93B0"/><stop offset="1" stop-color="#524D5F"/></linearGradient></defs></svg>
@@ -929,7 +932,7 @@ function calendarGrid(){
     cells+=`<button class="cc ${k===t?"today":""} ${k<t?"past":""} ${k===S.sel?"sel":""}" data-act="selday" data-date="${k}">
       <div class="cd"><b>${d.getDate()}</b><small>D${dayNum(k)}</small></div>${allLuClashes().some(x=>x[0].date===k)?'<span class="cwarn" title="Talulah double-booked">⚠️</span>':""}${d.getDate()===1||k===ds[0]?`<span class="mon">${fmtDate(k,{month:"short"})}</span>`:""}
       <div class="pills">${pills}</div>${rows.length>max?`<span class="more">+${rows.length-max} more</span>`:""}</button>`}
-  return`<div class="card cal"><div class="cal-top"><h3>${m1===m2.split(" ")[0]?m2:m1+" – "+m2}</h3><span class="small muted">Tap a day</span></div>
+  return`<div class="card cal birdy">${WREN("perch")}<div class="cal-top"><h3>${m1===m2.split(" ")[0]?m2:m1+" – "+m2}</h3><span class="small muted">Tap a day</span></div>
    <div class="cal-dow">${["S","M","T","W","T","F","S"].map((x,i)=>`<div>${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][i]}</div>`).join("")}</div>
    <div class="cal-grid">${cells}</div>
    <div class="cal-legend"><span><i style="background:var(--honey-s)"></i>Meals & Talulah</span><span><i style="background:var(--sage-s)"></i>Cleaning</span><span><i style="background:var(--sky-s)"></i>Laundry & errands</span><span><i style="background:var(--plum-s)"></i>Company</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--muted);background:#fff"></i>Open</span><span><i style="background:var(--rose)"></i>Elena's priority</span></div></div>`}
@@ -1065,7 +1068,7 @@ function mineView(){
    <div class="field"><label class="lbl">Phone <span class="opt">optional</span></label><input name="pphone" type="tel" value="${esc(me.phone||"")}" placeholder="So Elena can text you"></div></div>
    <div><button class="btn ghost" type="submit">Save</button></div></form></div></section>`;
   return h}
-const APP_VER="Jan 1 · v27";
+const APP_VER="Jan 1 · v28";
 function accountCard(){return accountCard0()+`<p class="small muted" style="text-align:center;margin:6px 0 0">App version ${APP_VER}${S.authUser?(S.authUser.isAnonymous?" · guest":" · "+esc((S.authUser.email||((S.authUser.providerData||[]).find(x=>x&&x.email)||{}).email||"no email")))+(S.isAdmin?" · manager":""):" · not connected"}</p>`}
 function accountCard0(){const u=S.authUser;
   if(u&&!u.isAnonymous)return`<section><div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Signed in</b><div class="small muted">${esc(u.email||"")}${S.isAdmin?" · can manage Elena's tab":""}</div></div><button class="btn ghost sm" data-act="signout">Sign out</button>${!u.emailVerified&&S.isAdmin?`<div class="banner warn" style="margin:12px 0 0"><span>✉️</span><div>Confirm your email to manage Elena's tab. <button class="linkbtn" data-act="verify">Send the email</button> · <button class="linkbtn" data-act="reloaduser">I've confirmed it</button></div></div>`:""}<details class="other-ways" style="width:100%"><summary>Set or change your password</summary><form novalidate data-form="setpw" class="form" style="margin-top:10px"><div class="field"><input name="pw" type="password" required minlength="6" autocomplete="new-password" placeholder="New password (6+ characters)"></div><button class="btn ghost sm" type="submit">Save password</button></form></details></div></section>`;
@@ -1301,7 +1304,7 @@ function mealForSheet(date,u){
 const mapLink=a=>"https://maps.apple.com/?q="+encodeURIComponent(a);
 function dropNote(){const a=S.settings.address,d=S.settings.meals.instructions;return a||d?`<div class="note mt" id="dropnote" style="text-align:left"><h4>📍 Drop-off</h4>${a?`<p><a href="${esc(mapLink(a))}" target="_blank" rel="noopener">${esc(a)}</a></p>`:""}${d?`<p>${esc(d)}</p>`:""}</div>`:""}
 function successSheet(item,msg){
-  openSheet(`<div class="success"><div class="big">💛</div><h3 style="font-size:24px;margin-top:6px">${msg||"You're on the schedule!"}</h3>
+  openSheet(`<div class="success"><div class="big">${WREN("wren")}💛</div><h3 style="font-size:24px;margin-top:6px">${msg||"You're on the schedule!"}</h3>
    <p class="muted">${fmtDate(item.date,{weekday:"long",month:"long",day:"numeric"})} · ${item.kind==="meal"?"drop-off ~"+fmtTime(item.start):fmtRange(item.start,item.dur)}</p>
    ${item.kind==="meal"?dropNote():""}
    <p class="small muted" style="margin:16px 0 8px">Add it to your calendar</p>${calLinks({...item,uid:S.me.id},true)}

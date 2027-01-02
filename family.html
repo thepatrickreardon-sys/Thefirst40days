@@ -44,6 +44,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .dot.none{background:transparent;box-shadow:inset 0 0 0 2px var(--tom)}
 </style>
 <div class="app">
+<script src="ivy.js"></script>
 <div id="demobar" hidden></div>
 <header class="top" id="top">
  <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M12 17.6s-3-1.8-3-3.7a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.9-3 3.7-3 3.7z" class="h"/></svg></span><h1 id="ttl"><small id="sub">Loading…</small>Family</h1>
@@ -472,6 +473,8 @@ body.nightmode .fab,body.gate .fab,body.gate .nav,body.gate .top .ib,body.gate .
 .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 @media(max-width:570px){.top .new-plan{display:none}}
 .claim{min-height:44px;padding:0 14px}
+.perch{position:absolute;pointer-events:none;display:block;height:auto}.nwrap{position:relative;padding-top:38px}.nwrap .perch{width:58px;right:30px;top:5px;z-index:1}
+:root[data-hb=dark] .ivy{filter:brightness(.62)}@media(prefers-color-scheme:dark){:root:not([data-hb]) .ivy{filter:brightness(.62)}}
 .bell{position:relative}.bell i{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:999px;background:var(--tom);color:#fff;font:600 11px/19px Poppins,sans-serif;text-align:center;padding:0 5px}.bell i[hidden]{display:none}
 .toast{width:max-content}.toast button{flex:none}#news .pth{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}#news .pth h2{margin:0;font-size:20px}#news .pill{flex:none}
 .nws{border-top:1px solid var(--line);padding:11px 0;display:block;width:100%;text-align:left}.nws:first-of-type{border-top:0}.nws b,.nws small{display:block;overflow-wrap:anywhere}.nws small{color:var(--soft);font-size:14px;margin-top:2px}.nws.cancelled b{color:var(--tom)}
@@ -623,7 +626,7 @@ function vToday(){const t=today(),d=pd(t);head(fmtD(t),'Family');
  const lg=Object.values(S.log).filter(l=>l.by!==me&&Date.now()-l.at<4*864e5).sort((a,b)=>b.at-a.at).slice(0,5);
  if(new Date().getHours()>=16)h+=handoffHtml(true);
  if(lg.length)h+=`<div class="sec"><h2>Latest changes</h2></div><div class="feed">${lg.map(l=>`<div><strong>${esc(nmx(l.by))}</strong> ${esc(l.t)} · ${ago(l.at)}</div>`).join('')}</div>`;
- return pinnedHtml()+newsBox(true)+(nx||'<section class="next"><div class="lab"><span>Up next</span></div><h3>Nothing else scheduled</h3><div class="pl">Tap + to add a plan.</div></section>')+h}
+ return pinnedHtml()+newsBox(true)+'<div class="nwrap"><img class="perch" src="wren.webp" width="220" height="187" alt="">'+(nx||'<section class="next"><div class="lab"><span>Up next</span></div><h3>Nothing else scheduled</h3><div class="pl">Tap + to add a plan.</div></section>')+'</div>'+h}
 /* ---------- pinned to-do lists, first thing on the Family home screen ---------- */
 let pinDone={},pinAll={};
 const isTodo=n=>/class="cl"/.test(n.body||'')||/\bto.?dos?\b|check ?list/i.test(n.title||'');
