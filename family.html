@@ -316,6 +316,9 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
 .bigb{background:var(--card);border:1px solid var(--line);border-radius:16px;font-weight:600;box-shadow:0 1px 2px rgba(60,40,30,.04)}
 .acts4 button{background:var(--card);border:1px solid var(--line);font-weight:600;border-radius:16px}
 .acts4 button.dg{color:var(--tomd)}
+.acts4.two2{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.dayacts{display:flex;gap:8px;margin:0 0 12px}.dayacts>*{flex:1;margin:0;min-width:0;padding:10px 8px}.dayacts .save{flex:1.5}
+body .ivy-foot{z-index:21}/* above the tab bar, behind pop-ups */
 .save{border-radius:999px;background:var(--tom);font-weight:700;box-shadow:0 4px 14px rgba(194,100,78,.3)}
 .rev{background:var(--card);border:1px solid var(--line);border-radius:16px}
 .rev.flag{box-shadow:none;border:1.5px solid light-dark(#E9C98A,#6b5426);background:linear-gradient(90deg,var(--mari2),var(--card))}
@@ -929,7 +932,7 @@ async function icsOcc(k,whole){const o=occByK(k),ev=o.ev;if(!ev.recur)return sav
  saveIcs(ev.title,body)}
 
 /* external calendars */
-function extSheet(k){const o=XO[k];if(!o)return;if(o.ext==='First 40 Days'){const need=/^x:n_/.test(o.root),can=o.date>=today();return openSheet({html:shd(esc(o.title))+`<p style="margin:0;font-weight:700">${esc(relD(o.date))} · ${esc(whenTxt(o))}</p>${o.ev.detail?`<p class="muted" style="white-space:pre-line">${esc(o.ev.detail)}</p>`:''}${!can?'':need?`<button class="save" data-help="assign" data-date="${esc(o.date)}">Sign someone up</button>`:`<button class="save" data-help="text" data-i="${esc(o.root.slice(2))}">Text them</button><p class="muted">Sends the day, time and app link. You see it before it goes.</p>`}<button class="pill o" data-act="extcopy" data-k="${esc(k)}">Copy into Family plans</button>`})}openSheet({html:shd(esc(o.title))+`<p style="margin:0;font-weight:700">${esc(relD(o.date))} · ${esc(whenTxt(o))}</p>${o.place?`<p class="muted" style="margin:4px 0">${esc(o.place)}</p>`:''}<div class="box">${cdot(o.color)}<b>${esc(o.ext)} calendar</b><p class="muted" style="margin:6px 0">This is an imported calendar item. Re-import the calendar after changes to refresh it.</p></div>${o.ev.detail?`<p class="muted" style="white-space:pre-line">${esc(o.ev.detail)}</p>`:''}<button class="save" data-act="extcopy" data-k="${esc(k)}">Copy into Home Base</button><p class="muted">Copying makes a Home Base plan you can assign, add prep and notes to.</p>`})}
+function extSheet(k){const o=XO[k];if(!o)return;if(o.ext==='First 40 Days'){const need=/^x:n_/.test(o.root),can=o.date>=today();return openSheet({html:shd(esc(o.title))+`<p style="margin:0;font-weight:700">${esc(relD(o.date))} · ${esc(whenTxt(o))}</p>${o.ev.detail?`<p class="muted" style="white-space:pre-line">${esc(o.ev.detail)}</p>`:''}${!can?'':need?`<button class="save" data-help="assign" data-date="${esc(o.date)}">Sign someone up</button>`:`<button class="save" data-help="text" data-i="${esc(o.root.slice(2))}">Text them</button><p class="muted">Sends the day, time and app link. You see it before it goes.</p>`}<div class="acts4 two2"><button data-help="${need?'changeneed':'change'}" data-i="${esc(o.root.slice(2))}">Edit</button><button class="dg" data-help="${need?'removeneed':'remove'}" data-i="${esc(o.root.slice(2))}">Delete</button></div><button class="pill o" data-act="extcopy" data-k="${esc(k)}">Copy into Family plans</button>`})}openSheet({html:shd(esc(o.title))+`<p style="margin:0;font-weight:700">${esc(relD(o.date))} · ${esc(whenTxt(o))}</p>${o.place?`<p class="muted" style="margin:4px 0">${esc(o.place)}</p>`:''}<div class="box">${cdot(o.color)}<b>${esc(o.ext)} calendar</b><p class="muted" style="margin:6px 0">This is an imported calendar item. Re-import the calendar after changes to refresh it.</p></div>${o.ev.detail?`<p class="muted" style="white-space:pre-line">${esc(o.ev.detail)}</p>`:''}<button class="save" data-act="extcopy" data-k="${esc(k)}">Copy into Home Base</button><p class="muted">Copying makes a Home Base plan you can assign, add prep and notes to.</p>`})}
 const gh=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return(h>>>0).toString(36)};
 const hm2=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 function normG(p){const L=(p&&(p.events||p.items))||[],out=[];for(const e of L){if(!e||e.status==='cancelled'||/\[hb:/.test(String(e.description||'')))continue;const st=e.start||{},en=e.end||{};let r;const i=String(e.id||gh(JSON.stringify(st)+e.summary)).slice(0,80);
@@ -1856,16 +1859,18 @@ function familyCalendar(){
  let out='<div class="seg" style="margin:14px 0"><button data-calendar="month" aria-pressed="'+isMonth+'">Month</button><button data-calendar="week" aria-pressed="'+!isMonth+'">Week</button></div>';
  if(!isMonth)return out+vWeek()+helperPanel();
  head('Family','Schedule');
- const events=occs(first,last).filter(o=>!o.skip),L=events.filter(o=>o.date===calFocus),warnings=conflicts(L);
+ const events=occs(first,last).filter(o=>!o.skip);
  out+='<div class="wkhd"><button class="arr" data-calendar="prev" aria-label="Previous month">‹</button><b style="flex:1;text-align:center">'+dt.toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</b><button class="arr" data-calendar="next" aria-label="Next month">›</button></div><div class="month-grid">'+DN.map(n=>'<b>'+n+'</b>').join('')+'<span></span>'.repeat(dow(first));
  for(let d=first;d<=last;d=addD(d,1)){
  const all=events.filter(o=>o.date===d),help=all.some(o=>o.ext==='First 40 Days'),family=all.some(o=>o.ext!=='First 40 Days'),meal=!!(S.meals[d]?.dinner||S.meals[d]?.lunch),tasks=Object.values(S.tasks).filter(t=>t.due===d&&!t.done).length;
  out+='<button data-calendar="pick" data-date="'+d+'" aria-label="'+esc(fmtD(d))+', '+all.length+' plans'+(help?', helper shift':'')+(meal?', meal':'')+(tasks?', tasks':'')+'" aria-pressed="'+(d===calFocus)+'" class="'+(d===today()?'is-today':'')+'">'+pd(d).getDate()+'<span>'+(help?'<i class="hmark"></i>':'')+(family||tasks?'<i class="fmark"></i>':'')+(meal?'<i class="mmark"></i>':'')+'</span></button>'
  }
- out+='</div><div class="cal-key"><button class="lnk" data-calendar="today">Today</button><span><i class="hmark"></i>Helpers</span><span><i class="fmark"></i>Family & tasks</span><span><i class="mmark"></i>Meals</span></div><div class="sec"><h2>'+esc(fmtD(calFocus))+'</h2><button class="pill o" data-act="newev" data-d="'+calFocus+'">Add plan</button></div>'+(calFocus>=today()?'<button class="save" style="margin:4px 0 12px" data-help="assign" data-date="'+calFocus+'">Sign someone up</button>':'');
- out+=L.map(o=>row(o,warnings[o.k])).join('')+calendarExtras(calFocus,true);
+ out+='</div><div class="cal-key"><button class="lnk" data-calendar="today">Today</button><span><i class="hmark"></i>Helpers</span><span><i class="fmark"></i>Family & tasks</span><span><i class="mmark"></i>Meals</span></div><p class="muted" style="text-align:center;margin:10px 0 0">Tap a day to see what’s on or sign someone up.</p>';
  return out+helperList()+helperPanel()
 }
+/* a day opens over the calendar, so nothing is hidden below it */
+function daySheet(d){openSheet({live:true,day:true,html:()=>{const L=occs(d,d).filter(o=>!o.skip),cf=conflicts(L),can=d>=today();
+ return shd(esc((d===today()?'Today · ':'')+DL[dow(d)]+', '+MN[pd(d).getMonth()]+' '+pd(d).getDate()))+`<div class="dayacts">${can?`<button class="save" data-help="assign" data-date="${d}">Sign someone up</button>`:''}<button class="pill o" data-act="newev" data-d="${d}">Add plan</button></div><div class="list">${L.map(o=>row(o,cf[o.k])).join('')||'<p class="muted">Nothing planned yet.</p>'}</div>${calendarExtras(d,true)}`}})}
 function calendarExtras(d,showMeal=false){
  const m=S.meals[d]||{},todo=Object.entries(S.tasks).filter(([,t])=>t.due===d);
  return '<div class="cal-extras">'+(showMeal||m.dinner||m.lunch?'<button class="ban2 t-sage" data-act="meal" data-d="'+d+'"><i class="bi">'+ic('spoon')+'</i><span class="bt2"><b>'+esc(m.dinner?'Dinner · '+m.dinner:'Plan meals')+'</b>'+(m.lunch?'<small>Lunch · '+esc(m.lunch)+'</small>':'')+'</span>'+ic('chev','cv')+'</button>':'')+todo.map(([id,t])=>'<div class="trow"><span class="tbody">'+esc(t.t)+'</span>'+rhythmBtn(t.done?'Undo':'Done','task','data-id="'+esc(id)+'"')+'</div>').join('')+'</div>'
@@ -1875,8 +1880,8 @@ document.addEventListener('click',async e=>{
  const a=b.dataset.calendar;
  if(a==='share'){shareInvite('helper');return}
  if(a==='refresh'){await refreshHelpers();return}
- if(a==='shift'){tab='week';calChoice='month';calFocus=b.dataset.date;render();document.querySelector('.month-grid')?.nextElementSibling?.scrollIntoView({block:'center'});return}
- if(a==='pick')calFocus=b.dataset.date;
+ if(a==='shift'){tab='week';calChoice='month';calFocus=b.dataset.date;render();daySheet(calFocus);return}
+ if(a==='pick'){calFocus=b.dataset.date;render();daySheet(calFocus);return}
  if(a==='today')calFocus=today();
  if(a==='week'){calChoice=a;wk=wkStart(calFocus)}
  if(a==='month'){if(wkStart(calFocus)!==wk)calFocus=wk;calChoice=a}
@@ -1972,7 +1977,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-news
 async function shareInvite(){const link=helpLink;try{if(navigator.share)await navigator.share({title:'The First 40 Days',text:'Sign up for a meal, a visit or other help for our family.',url:link});else{await navigator.clipboard.writeText(link);toast('Helper link copied')}}catch(e){if(e&&e.name!=='AbortError')toast('Copy didn’t work here — it’s the same link as your QR code')}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-help]');if(!b)return;e.preventDefault();const a=b.dataset.help;
  if(a==='new')F40.close('elena');else if(a==='edit')F40.close('schedule');else if(a==='preview'||a==='back')F40.close();else if(a==='admins')F40.close('elena');
- else if(a==='assign'||a==='text'){const d=b.dataset;while(stack.length){const s=stack.pop();s.close=null;s.el.remove()}if(a==='assign')F40.assign(d.date);else for(const[u,p]of Object.entries(F40.S.people||{}))for(const it of p.items||[])if('s_'+u+'_'+it.id===d.i)return F40.text(u,it.id)}
+ else if(['assign','text','change','remove','changeneed','removeneed'].includes(a)){const d=b.dataset;while(stack.length&&!stack[stack.length-1].day){const s=stack.pop();s.close=null;s.el.remove()} // the day stays open behind, so it's there when they finish
+  if(a==='assign')F40.assign(d.date);else if(a==='changeneed')F40.changeNeed(d.i.slice(2));else if(a==='removeneed')F40.removeNeed(d.i.slice(2));else for(const[u,p]of Object.entries(F40.S.people||{}))for(const it of p.items||[])if('s_'+u+'_'+it.id===d.i)return F40[a](u,it.id)}
  else if(a==='invite')shareInvite();else if(a==='retry'){toast('Trying again…');syncNow()}});
 
 /* ----- who can be here ----- */
